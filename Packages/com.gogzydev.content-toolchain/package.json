@@ -1,0 +1,12 @@
+{
+  "name": "com.gogzydev.content-toolchain",
+  "version": "0.0.0",
+  "displayName": "Content Toolchain",
+  "description": "Build your Unity project's content into content directories, ship them with your players or on their own, and load content and scenes from them at runtime, with the same API in the editor and in a player.",
+  "unity": "6000.6",
+  "license": "MIT",
+  "documentationUrl": "https://gogzydev.github.io/content-toolchain-for-unity/",
+  "changelogUrl": "https://github.com/gogzydev/content-toolchain-for-unity/blob/main/Packages/com.gogzydev.content-toolchain/CHANGELOG.md",
+  "author": { "name": "GogzyDev", "url": "https://github.com/gogzydev" },
+  "keywords": ["content", "content directories", "build", "loading", "dlc", "scenes"]
+}
