@@ -1,0 +1,14 @@
+.ct-hidden {
+    display: none;
+}
+
+.ct-settings {
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.ct-settings__title {
+    font-size: 19px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}

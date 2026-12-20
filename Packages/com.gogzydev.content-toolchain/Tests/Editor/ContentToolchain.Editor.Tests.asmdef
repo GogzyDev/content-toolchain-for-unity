@@ -4,6 +4,7 @@
     "references": [
         "ContentToolchain",
         "ContentToolchain.Editor",
+        "ContentToolchain.TestFixtures",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
