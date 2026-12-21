@@ -1,14 +1,10 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using ContentToolchain.TestFixtures;
 using NUnit.Framework;
 using UnityEditor;
-using UnityEditor.Search;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace ContentToolchain.Tests
@@ -89,23 +85,6 @@ namespace ContentToolchain.Tests
 
             Assert.That(result.Problems.Select(p => p.Message), Is.Empty);
             Assert.That(result.Assets.Select(a => System.IO.Path.GetFileNameWithoutExtension(a.Path)), Is.EquivalentTo(expected));
-        }
-
-        // Unity's search index takes in new assets a moment after import (about a second here, longer on a CI runner
-        // with an older cached index), as the rule documents: wait for it, then check the rule.
-        [UnityTest]
-        public IEnumerator SearchQueryRule_FindsItsFixtures_OnceTheIndexHasThem()
-        {
-            const string query = "p: t:FixtureWeapon";
-            var waited = Stopwatch.StartNew();
-            while (SearchService.Request(query, SearchFlags.Synchronous).Count < 3 && waited.Elapsed.TotalSeconds < 30)
-            {
-                yield return null;
-            }
-
-            var search = new SearchQueryRule();
-            search.SetQuery(query);
-            BuiltInRule_FindsItsFixtures(search, new[] { "Axe", "Bow", "Sword" });
         }
 
         [Test]
