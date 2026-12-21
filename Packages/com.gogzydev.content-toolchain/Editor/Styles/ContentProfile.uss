@@ -132,3 +132,21 @@
     flex-direction: row;
     margin-top: 4px;
 }
+
+.ct-content-type-entry {
+    flex-grow: 1;
+}
+
+.ct-content-type__index {
+    flex-direction: row;
+    margin: 1px 0 3px 0;
+}
+
+.ct-content-type__key,
+.ct-content-type__values {
+    flex-grow: 1;
+    flex-shrink: 1;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

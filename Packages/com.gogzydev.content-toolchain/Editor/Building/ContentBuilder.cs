@@ -139,18 +139,67 @@ namespace ContentToolchain
                 return;
             }
 
-            var roots = new Dictionary<ContentProfile, List<string>>();
-            foreach (DiscoveryResult discovery in report.Discoveries)
+            try
             {
-                List<string> profileRoots = CollectRoots(discovery, target, result);
-                if (profileRoots == null)
+                Dictionary<ContentProfile, List<string>> indexes = SaveIndexes(report.Discoveries, result);
+                if (indexes == null)
                 {
                     return;
                 }
 
-                roots[discovery.Profile] = profileRoots;
+                var roots = new Dictionary<ContentProfile, List<string>>();
+                foreach (DiscoveryResult discovery in report.Discoveries)
+                {
+                    List<string> profileRoots = CollectRoots(discovery, indexes[discovery.Profile], target, result);
+                    if (profileRoots == null)
+                    {
+                        return;
+                    }
+
+                    roots[discovery.Profile] = profileRoots;
+                }
+
+                BuildAll(profiles, roots, options, target, result);
+            }
+            finally
+            {
+                GeneratedIndexes.Delete();
+            }
+        }
+
+        // Generates every Indexed type's index and saves them all in one asset batch; null when one can't be generated.
+        private static Dictionary<ContentProfile, List<string>> SaveIndexes(IReadOnlyList<DiscoveryResult> discoveries, ContentBuildResult result)
+        {
+            var generated = new List<(ContentProfile Profile, string BuildName, ContentIndex Index)>();
+            foreach (DiscoveryResult discovery in discoveries)
+            {
+                ContentProfile profile = discovery.Profile;
+                foreach (IGrouping<Type, DiscoveredAsset> group in discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Indexed).GroupBy(a => a.ContentType.Type))
+                {
+                    ContentType entry = profile.ContentTypes.First(t => t.Type == group.Key);
+                    ContentIndexGenerator.Result index = ContentIndexGenerator.Generate(entry, group.Select(a => a.Path).ToList());
+                    if (index.Index == null || index.HasErrors)
+                    {
+                        result.Problem(CheckSeverity.Error, $"the content index of {group.Key.Name} couldn't be generated: {string.Join(" ", index.Plan.Problems.Select(p => p.Message))}", profile);
+                        return null;
+                    }
+
+                    generated.Add((profile, profile.BuildName, index.Index));
+                }
             }
 
+            List<string> paths = GeneratedIndexes.Save(generated.Select(g => (g.BuildName, g.Index)).ToList());
+            var byProfile = discoveries.ToDictionary(d => d.Profile, d => new List<string>());
+            for (int i = 0; i < generated.Count; i++)
+            {
+                byProfile[generated[i].Profile].Add(paths[i]);
+            }
+
+            return byProfile;
+        }
+
+        private static void BuildAll(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, ContentBuildOptions options, BuildTarget target, ContentBuildResult result)
+        {
             if (options.PredictDuplicates)
             {
                 PredictDuplicates(profiles, roots, target, result);
@@ -172,16 +221,10 @@ namespace ContentToolchain
             Report(result, result.Duplicates, "ship", exact: true);
         }
 
-        private static List<string> CollectRoots(DiscoveryResult discovery, BuildTarget target, ContentBuildResult result)
+        private static List<string> CollectRoots(DiscoveryResult discovery, List<string> indexes, BuildTarget target, ContentBuildResult result)
         {
             ContentProfile profile = discovery.Profile;
-            List<DiscoveredAsset> indexed = discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Indexed).ToList();
-            if (indexed.Count > 0)
-            {
-                result.Problem(CheckSeverity.Warning, $"Indexed content types aren't built yet, so {indexed.Count} asset(s) were left out. Change their content types to Root to ship them.", profile);
-            }
-
-            List<string> roots = discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Root).Select(a => a.Path).ToList();
+            List<string> roots = discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Root).Select(a => a.Path).Concat(indexes).ToList();
             ContentBuildEvents.RaiseCollectingRoots(new CollectingRootsEventArgs(profile, target, roots));
 
             var problems = new List<string>();
@@ -334,7 +377,7 @@ namespace ContentToolchain
                 DeleteFolder(output);
                 Directory.Move(building, output);
 
-                List<string> assets = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(DependencyPrediction.IsContent).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
+                List<string> assets = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(p => DependencyPrediction.IsContent(p) && !GeneratedIndexes.Contains(p)).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
                 List<string> files = Directory.GetFiles(output, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(output, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList();
                 long size = files.Sum(f => new FileInfo(Path.Combine(output, f)).Length);
                 built.Finish(true, $"Built {roots.Count} root(s), {EditorUtility.FormatBytes(size)}, into {ContentOutputPath.ForDisplay(output)}.", assets, files, size, clock.Elapsed);

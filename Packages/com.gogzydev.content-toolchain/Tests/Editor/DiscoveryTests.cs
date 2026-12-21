@@ -60,8 +60,8 @@ namespace ContentToolchain.Tests
 
         private static IEnumerable<TestCaseData> BuiltInRules()
         {
-            yield return new TestCaseData(new EverywhereRule(), new[] { "Bundle", "Item_A", "Item_B", "Item_Dlc", "Item_Other", "Sword", "Wolf" }).SetName("Everywhere");
-            yield return new TestCaseData(Folders(true, k_Content + "/Base"), new[] { "Item_A", "Item_B", "Sword", "Wolf" }).SetName("Folders, with subfolders");
+            yield return new TestCaseData(new EverywhereRule(), new[] { "Axe", "Bow", "Bundle", "Item_A", "Item_B", "Item_Dlc", "Item_Other", "Sword", "Wolf" }).SetName("Everywhere");
+            yield return new TestCaseData(Folders(true, k_Content + "/Base"), new[] { "Axe", "Bow", "Item_A", "Item_B", "Sword", "Wolf" }).SetName("Folders, with subfolders");
             yield return new TestCaseData(Folders(false, k_Content + "/Base"), new[] { "Item_A", "Item_B" }).SetName("Folders, without subfolders");
             var pattern = new FolderPatternRule();
             pattern.SetPattern("**/Dlc/*");
@@ -76,7 +76,7 @@ namespace ContentToolchain.Tests
             yield return new TestCaseData(all, new[] { "Sword" }).SetName("Labels, all, any case");
             var search = new SearchQueryRule();
             search.SetQuery("p: t:FixtureWeapon");
-            yield return new TestCaseData(search, new[] { "Sword" }).SetName("Search query");
+            yield return new TestCaseData(search, new[] { "Axe", "Bow", "Sword" }).SetName("Search query");
         }
 
         [TestCaseSource(nameof(BuiltInRules))]
@@ -101,8 +101,8 @@ namespace ContentToolchain.Tests
 
             DiscoveryResult result = profile.Discover();
 
-            Assert.That(result.Assets.Select(a => a.Path), Is.EqualTo(new[] { k_Content + "/Base/Item_A.asset", k_Content + "/Base/Weapons/Sword.asset" }));
-            DiscoveredAsset sword = result.Assets[1];
+            Assert.That(result.Assets.Select(a => System.IO.Path.GetFileNameWithoutExtension(a.Path)), Is.EqualTo(new[] { "Item_A", "Axe", "Bow", "Sword" }));
+            DiscoveredAsset sword = result.Assets.Single(a => a.Path.EndsWith("/Sword.asset"));
             Assert.That(sword.ContentType.Type, Is.EqualTo(typeof(FixtureWeapon)));
             Assert.That(sword.ContentType.Mode, Is.EqualTo(ContentTypeMode.Indexed));
             Assert.That(sword.Reasons, Is.EqualTo(new[] { "Folders: in " + k_Content + "/Base/Weapons", "Everywhere" }));

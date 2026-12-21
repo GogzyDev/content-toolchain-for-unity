@@ -1,7 +1,9 @@
 {
     "name": "ContentToolchain.TestFixtures",
     "rootNamespace": "ContentToolchain.TestFixtures",
-    "references": [],
+    "references": [
+        "ContentToolchain"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

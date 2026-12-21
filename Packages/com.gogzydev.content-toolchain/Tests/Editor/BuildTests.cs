@@ -12,8 +12,9 @@ using Object = UnityEngine.Object;
 namespace ContentToolchain.Tests
 {
     /// <summary>
-    /// Content builds of the fixtures for the active target: the output layout and build info, assets shared by two
-    /// directories found before and after building, rebuilding one profile, and the rules for replacing output folders.
+    /// Content builds of the fixtures for the active target: the output layout and build info, an Indexed type built
+    /// through its index, assets shared by two directories found before and after building, rebuilding one profile, and
+    /// the rules for replacing output folders.
     /// The two directories are built once for the fixture; Unity's build takes a few seconds.
     /// </summary>
     internal sealed class BuildTests
@@ -30,6 +31,7 @@ namespace ContentToolchain.Tests
         private ContentProfile m_Dlc;
         private ContentBuildResult m_Result;
         private List<string> m_RootsSeenByHandler;
+        private readonly Dictionary<string, Dictionary<string, string>> m_Predicted = new Dictionary<string, Dictionary<string, string>>();
 
         [OneTimeSetUp]
         public void BuildFixtures()
@@ -41,6 +43,7 @@ namespace ContentToolchain.Tests
             DeleteTemp();
 
             m_Base = Profile("Base", (typeof(FixtureItem), ContentTypeMode.Root), (typeof(FixtureCreature), ContentTypeMode.Root));
+            m_Base.EditableContentTypes.Add(new ContentType(TestScripts.Of(typeof(FixtureWeapon)), ContentTypeMode.Indexed));
             m_Base.EditableIncludeRules.Add(DiscoveryTests.Folders(true, k_Content + "/Base"));
             m_Dlc = Profile("Dlc", (typeof(FixtureItem), ContentTypeMode.Root));
             m_Dlc.EditableIncludeRules.Add(DiscoveryTests.Folders(true, k_Content + "/Dlc"));
@@ -69,6 +72,7 @@ namespace ContentToolchain.Tests
             DeleteTemp();
         }
 
+        // Predicts here because the generated index roots exist only while the build runs.
         private void DropItemB(CollectingRootsEventArgs args)
         {
             if (args.Profile == m_Base)
@@ -76,6 +80,8 @@ namespace ContentToolchain.Tests
                 m_RootsSeenByHandler = args.Roots.ToList();
                 args.Roots.Remove(k_Content + "/Base/Item_B.asset");
             }
+
+            m_Predicted[args.Profile.BuildName] = DependencyPrediction.Predict(args.Roots, args.BuildTarget, null);
         }
 
         [Test]
@@ -86,7 +92,10 @@ namespace ContentToolchain.Tests
             Assert.That(m_RootsSeenByHandler, Has.Member(k_Content + "/Base/Item_B.asset"));
 
             ProfileBuildResult built = m_Result.Profiles[0];
-            Assert.That(built.Roots, Is.EquivalentTo(new[] { "Item_A", "Sword", "Wolf" }.Select(Find)), "the handler removed Item_B");
+            Assert.That(built.Roots.Where(r => !GeneratedIndexes.Contains(r)), Is.EquivalentTo(new[] { "Item_A", "Wolf" }.Select(Find)), "the handler removed Item_B");
+            Assert.That(built.Roots.Where(GeneratedIndexes.Contains).Count(), Is.EqualTo(1), "the weapons' index is their only root");
+            Assert.That(built.Assets, Has.Member(Find("Axe")).And.Member(Find("Bow")).And.Member(Find("Sword")), "indexed weapons ship as separately loadable objects");
+            Assert.That(AssetDatabase.IsValidFolder(GeneratedIndexes.FOLDER), Is.False);
             Assert.That(built.OutputFolder, Does.EndWith($"{k_Temp}/{EditorUserBuildSettings.activeBuildTarget}/Base"));
             Assert.That(built.Files, Has.Member(ContentBuildInfo.FILE_NAME).And.Member("content0.archive"));
             Assert.That(Directory.Exists(built.OutputFolder + ".building"), Is.False);
@@ -111,8 +120,7 @@ namespace ContentToolchain.Tests
         {
             foreach (ProfileBuildResult built in m_Result.Profiles)
             {
-                Dictionary<string, string> predicted = DependencyPrediction.Predict(built.Roots, EditorUserBuildSettings.activeBuildTarget, null);
-                Assert.That(predicted.Keys, Is.EquivalentTo(built.Assets), built.BuildName);
+                Assert.That(m_Predicted[built.BuildName].Keys, Is.EquivalentTo(built.Assets), built.BuildName);
             }
         }
 

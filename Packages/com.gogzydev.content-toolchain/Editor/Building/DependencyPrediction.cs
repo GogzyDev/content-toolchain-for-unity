@@ -133,7 +133,7 @@ namespace ContentToolchain
                 }
             }
 
-            return found.Where(pair => IsContent(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            return found.Where(pair => IsContent(pair.Key) && !GeneratedIndexes.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         }
 
         /// <summary>True for paths that can be in a content directory: project and package assets, not code.</summary>

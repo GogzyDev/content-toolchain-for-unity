@@ -38,6 +38,7 @@ namespace ContentToolchain
         private ListView m_Preview;
         private readonly List<PreviewRow> m_Rows = new List<PreviewRow>();
         private bool m_RefreshQueued;
+        private readonly Dictionary<string, string> m_Keys = new Dictionary<string, string>();
 
         public override VisualElement CreateInspectorGUI()
         {
@@ -137,6 +138,22 @@ namespace ContentToolchain
 
             CheckReport report = ContentChecks.Run(profile);
             ShowIssues(report.Issues);
+            m_Keys.Clear();
+            foreach (ContentType entry in profile.ContentTypes.Where(t => t.Mode == ContentTypeMode.Indexed && t.Type != null))
+            {
+                List<string> paths = report.Discoveries[0].Assets.Where(a => a.ContentType.Type == entry.Type).Select(a => a.Path).ToList();
+                ContentIndexGenerator.Result keys = ContentIndexGenerator.Generate(entry, paths);
+                foreach (KeyValuePair<string, string> pair in keys.KeysByPath)
+                {
+                    m_Keys[pair.Key] = pair.Value;
+                }
+
+                if (keys.Index != null)
+                {
+                    DestroyImmediate(keys.Index);
+                }
+            }
+
             ShowPreview(report.Discoveries[0]);
         }
 
@@ -222,7 +239,7 @@ namespace ContentToolchain
             }
 
             row.userData = data.Asset.Path;
-            path.text = data.Asset.Path;
+            path.text = !data.Excluded && m_Keys.TryGetValue(data.Asset.Path, out string key) ? $"{data.Asset.Path}  (key: {key ?? "none"})" : data.Asset.Path;
             IReadOnlyList<string> why = data.Excluded ? data.Asset.ExcludedBy : data.Asset.Reasons;
             reasons.text = string.Join("; ", why);
             row.tooltip = (data.Excluded ? "Excluded by " : "Found by ") + string.Join("\n", why);

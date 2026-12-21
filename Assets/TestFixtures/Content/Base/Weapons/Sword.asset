@@ -13,4 +13,7 @@ MonoBehaviour:
   m_Name: Sword
   m_EditorClassIdentifier: ContentToolchain.TestFixtures::ContentToolchain.TestFixtures.FixtureWeapon
   label: Sword
+  icon: {fileID: 0}
+  weaponId: sword
+  category: 0
   damage: 10

@@ -3,6 +3,7 @@
     "rootNamespace": "ContentToolchain.Tests",
     "references": [
         "ContentToolchain",
+        "ContentToolchain.TestFixtures",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],

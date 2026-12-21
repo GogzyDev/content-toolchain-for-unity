@@ -40,6 +40,11 @@ namespace ContentToolchain
                 foreach (string guid in guids)
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (GeneratedIndexes.Contains(path))
+                    {
+                        continue;
+                    }
+
                     Type mainType = AssetDatabase.GetMainAssetTypeAtPath(path);
                     if (mainType != null && IsOfAny(mainType, types))
                     {
