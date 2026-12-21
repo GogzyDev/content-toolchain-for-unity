@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Player;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+using Object = UnityEngine.Object;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
+
+namespace ContentToolchain
+{
+    /// <summary>
+    /// Builds content profiles into content directories: checks them, finds their roots, predicts assets that would ship
+    /// twice, builds each into its output folder, and reports what happened. The editor UI, the command line and project
+    /// code all build through it.
+    /// </summary>
+    /// <remarks>
+    /// A content directory is built into a temporary folder next to its output folder and moved into place only when the
+    /// build succeeds, so a failed build leaves the previous one intact. An output folder is replaced only when it's empty
+    /// or holds a previous content build, so a wrong output path can't delete unrelated files.
+    /// </remarks>
+    public static class ContentBuilder
+    {
+        private const string k_BuildingSuffix = ".building";
+        private const string k_UnityManifestFile = "BuildManifestHash.txt";
+        private const int k_MaxListed = 10;
+
+        /// <summary>The last build's result, kept across editor sessions; null before the first build.</summary>
+        public static ContentBuildResult LastResult => ContentBuildResult.Last();
+
+        /// <summary>Builds every content profile in the project.</summary>
+        public static ContentBuildResult BuildAll(ContentBuildOptions options = null)
+        {
+            return Build(ContentProfiles.FindAll(), options);
+        }
+
+        /// <summary>Builds one profile.</summary>
+        public static ContentBuildResult Build(ContentProfile profile, ContentBuildOptions options = null)
+        {
+            return Build(new[] { profile }, options);
+        }
+
+        /// <summary>
+        /// Builds <paramref name="profiles"/> for one target. Nothing is built when a check finds an error or a
+        /// <see cref="ContentBuildEvents.BuildStarting"/> handler stops the build. Problems are logged and in the result.
+        /// </summary>
+        public static ContentBuildResult Build(IReadOnlyList<ContentProfile> profiles, ContentBuildOptions options = null)
+        {
+            options ??= new ContentBuildOptions();
+            profiles = (profiles ?? Array.Empty<ContentProfile>()).Where(p => p != null).Distinct().ToList();
+            BuildTarget original = EditorUserBuildSettings.activeBuildTarget;
+            BuildTarget target = options.BuildTarget ?? original;
+            var result = new ContentBuildResult(target);
+            Stopwatch clock = Stopwatch.StartNew();
+
+            string refusal = Refusal(profiles);
+            if (refusal != null)
+            {
+                result.Problem(CheckSeverity.Error, refusal);
+                return Finish(result, "Nothing was built.", clock);
+            }
+
+            bool switched = false;
+            try
+            {
+                if (target != original)
+                {
+                    if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(target), target))
+                    {
+                        result.Problem(CheckSeverity.Error, $"Switching to {target} failed. Install its build support module in Unity Hub, or build for another target.");
+                        return Finish(result, "Nothing was built.", clock);
+                    }
+
+                    switched = true;
+                }
+
+                Run(profiles, options, target, result);
+            }
+            finally
+            {
+                if (switched)
+                {
+                    EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(original), original);
+                }
+            }
+
+            int built = result.Profiles.Count(p => p.Succeeded);
+            string message = result.Profiles.Count == 0
+                ? "Nothing was built."
+                : $"Built {built} of {result.Profiles.Count} content profile(s) for {target}.";
+            return Finish(result, message, clock);
+        }
+
+        private static string Refusal(IReadOnlyList<ContentProfile> profiles)
+        {
+            if (profiles.Count == 0)
+            {
+                return "There are no content profiles to build. Create one with Assets > Create > Content Toolchain > Content Profile.";
+            }
+
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return "Content can't be built in Play mode. Exit Play mode and build again.";
+            }
+
+            if (EditorApplication.isCompiling || BuildPipeline.isBuildingPlayer)
+            {
+                return "Content can't be built while scripts compile or another build runs. Wait for it to finish and build again.";
+            }
+
+            return null;
+        }
+
+        private static void Run(IReadOnlyList<ContentProfile> profiles, ContentBuildOptions options, BuildTarget target, ContentBuildResult result)
+        {
+            AssetDatabase.SaveAssets();
+
+            var starting = new BuildStartingEventArgs(profiles, target);
+            ContentBuildEvents.RaiseBuildStarting(starting);
+            if (starting.FailureMessage != null)
+            {
+                result.Problem(CheckSeverity.Error, starting.FailureMessage);
+                return;
+            }
+
+            CheckReport report = ContentChecks.Run(profiles);
+            foreach (CheckIssue issue in report.Issues)
+            {
+                result.Problem(issue.Severity, issue.Message, issue.Profile);
+            }
+
+            if (report.HasErrors)
+            {
+                return;
+            }
+
+            var roots = new Dictionary<ContentProfile, List<string>>();
+            foreach (DiscoveryResult discovery in report.Discoveries)
+            {
+                List<string> profileRoots = CollectRoots(discovery, target, result);
+                if (profileRoots == null)
+                {
+                    return;
+                }
+
+                roots[discovery.Profile] = profileRoots;
+            }
+
+            if (options.PredictDuplicates)
+            {
+                PredictDuplicates(profiles, roots, target, result);
+            }
+
+            // Unity's build unloads assets, profiles included, so building works from copies of their settings.
+            List<Snapshot> snapshots = profiles.Select(p => new Snapshot(p, roots[p], target)).ToList();
+            var built = new List<ProfileBuildResult>();
+            foreach (Snapshot snapshot in snapshots)
+            {
+                ProfileBuildResult profileResult = BuildOne(snapshot, target, options, result);
+                if (profileResult.Succeeded)
+                {
+                    built.Add(profileResult);
+                }
+            }
+
+            result.SetDuplicates(FindDuplicates(built.Select(b => (b.ProfileGuid, b.BuildName, (IReadOnlyDictionary<string, string>)b.Assets.ToDictionary(a => a, a => (string)null))).ToList(), target));
+            Report(result, result.Duplicates, "ship", exact: true);
+        }
+
+        private static List<string> CollectRoots(DiscoveryResult discovery, BuildTarget target, ContentBuildResult result)
+        {
+            ContentProfile profile = discovery.Profile;
+            List<DiscoveredAsset> indexed = discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Indexed).ToList();
+            if (indexed.Count > 0)
+            {
+                result.Problem(CheckSeverity.Warning, $"Indexed content types aren't built yet, so {indexed.Count} asset(s) were left out. Change their content types to Root to ship them.", profile);
+            }
+
+            List<string> roots = discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Root).Select(a => a.Path).ToList();
+            ContentBuildEvents.RaiseCollectingRoots(new CollectingRootsEventArgs(profile, target, roots));
+
+            var problems = new List<string>();
+            foreach (string path in roots.Distinct())
+            {
+                Type type = string.IsNullOrEmpty(path) ? null : AssetDatabase.GetMainAssetTypeAtPath(path);
+                if (type == null)
+                {
+                    problems.Add($"'{path}' isn't an asset");
+                }
+                else if (!typeof(ScriptableObject).IsAssignableFrom(type))
+                {
+                    problems.Add($"'{path}' is a {type.Name}, not a ScriptableObject");
+                }
+            }
+
+            if (problems.Count > 0)
+            {
+                result.Problem(CheckSeverity.Error, $"a CollectingRoots handler left roots that can't be built ({string.Join("; ", problems)}). Only main assets of ScriptableObject types can be roots.", profile);
+                return null;
+            }
+
+            return roots.Distinct().ToList();
+        }
+
+        private static void PredictDuplicates(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, BuildTarget target, ContentBuildResult result)
+        {
+            TypeDB playerTypes = DependencyPrediction.IsExact ? DependencyPrediction.CompilePlayerTypes(target) : null;
+            var notes = new HashSet<string>();
+            var predicted = new List<(string, string, IReadOnlyDictionary<string, string>)>();
+            foreach (ContentProfile profile in profiles)
+            {
+                Dictionary<string, string> assets = DependencyPrediction.Predict(roots[profile], target, playerTypes, notes);
+                predicted.Add((GuidOf(profile), profile.BuildName, assets));
+            }
+
+            bool exact = DependencyPrediction.IsExact;
+            if (!exact && DependencyPrediction.FallbackReason != null)
+            {
+                result.Problem(CheckSeverity.Warning, DependencyPrediction.FallbackReason);
+            }
+
+            foreach (string note in notes)
+            {
+                result.Problem(CheckSeverity.Warning, note);
+            }
+
+            result.SetPredicted(FindDuplicates(predicted, target), exact);
+            Report(result, result.PredictedDuplicates, exact ? "would ship" : "may ship", exact);
+        }
+
+        // Compares the given directories with each other and with the last builds of other profiles for the target.
+        private static List<ContentDuplicate> FindDuplicates(IReadOnlyList<(string ProfileGuid, string BuildName, IReadOnlyDictionary<string, string> Assets)> directories, BuildTarget target)
+        {
+            var all = directories.ToList();
+            var included = new HashSet<string>(directories.Select(d => d.ProfileGuid));
+            foreach (ContentBuildHistory.Entry entry in ContentBuildHistory.LoadAll(target).Where(e => !included.Contains(e.ProfileGuid)))
+            {
+                all.Add((entry.ProfileGuid, entry.BuildName, entry.Assets.ToDictionary(a => a, a => (string)null)));
+            }
+
+            var duplicates = new Dictionary<string, ContentDuplicate>(StringComparer.Ordinal);
+            var owners = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < all.Count; i++)
+            {
+                foreach (KeyValuePair<string, string> asset in all[i].Assets)
+                {
+                    if (!owners.TryGetValue(asset.Key, out int first))
+                    {
+                        owners[asset.Key] = i;
+                        continue;
+                    }
+
+                    if (!duplicates.TryGetValue(asset.Key, out ContentDuplicate duplicate))
+                    {
+                        duplicate = new ContentDuplicate(asset.Key);
+                        duplicate.Add(all[first].BuildName, all[first].Assets[asset.Key]);
+                        duplicates[asset.Key] = duplicate;
+                    }
+
+                    duplicate.Add(all[i].BuildName, asset.Value);
+                }
+            }
+
+            // Only report what involves a directory of this build; duplicates between earlier builds were reported then.
+            var current = new HashSet<string>(directories.Select(d => d.BuildName));
+            return duplicates.Values.Where(d => d.BuildNames.Any(current.Contains)).OrderBy(d => d.AssetPath, StringComparer.Ordinal).ToList();
+        }
+
+        private static void Report(ContentBuildResult result, IReadOnlyList<ContentDuplicate> duplicates, string verb, bool exact)
+        {
+            List<ContentDuplicate> project = duplicates.Where(d => !d.IsPackageAsset).ToList();
+            int package = duplicates.Count - project.Count;
+            if (project.Count > 0)
+            {
+                string listed = string.Join("\n  ", project.Take(k_MaxListed));
+                string more = project.Count > k_MaxListed ? $"\n  …and {project.Count - k_MaxListed} more (see the Build Report)" : string.Empty;
+                string approximate = exact ? string.Empty : " (approximate)";
+                result.Problem(CheckSeverity.Warning, $"{project.Count} asset(s) {verb} in more than one content directory, as separate copies{approximate}. Move them into one directory, or reference them with Loadable from the others:\n  {listed}{more}");
+            }
+
+            if (package > 0)
+            {
+                result.Problem(CheckSeverity.Warning, $"{package} package asset(s) {verb} in more than one content directory, such as render pipeline shaders every directory needs. Content directories can't share them; the Build Report lists them.");
+            }
+        }
+
+        private static ProfileBuildResult BuildOne(Snapshot profile, BuildTarget target, ContentBuildOptions options, ContentBuildResult result)
+        {
+            string output = profile.Output;
+            List<string> roots = profile.Roots;
+            var built = new ProfileBuildResult(profile.Name, profile.Guid, profile.BuildName, output);
+            built.EditableRoots.AddRange(roots);
+            result.EditableProfiles.Add(built);
+            Stopwatch clock = Stopwatch.StartNew();
+
+            string failure = output == null ? "its output path is empty. Set one in the profile." : CheckOutputFolder(output);
+            if (failure == null && roots.Count == 0)
+            {
+                failure = "it has no roots, so there's nothing to build.";
+            }
+
+            if (failure != null)
+            {
+                return Fail(built, result, profile, failure, clock);
+            }
+
+            string building = output + k_BuildingSuffix;
+            try
+            {
+                DeleteFolder(building);
+                Directory.CreateDirectory(Path.GetDirectoryName(output));
+                var parameters = new BuildContentDirectoryParameters
+                {
+                    name = profile.BuildName,
+                    outputPath = building,
+                    rootAssetPaths = roots.ToArray(),
+                    options = BuildOptions(profile, options),
+                    compression = profile.Compression.ToBuildCompression(),
+                };
+
+                BuildReport report = BuildPipeline.BuildContentDirectory(parameters);
+                if (report.summary.result != BuildResult.Succeeded)
+                {
+                    DeleteFolder(building);
+                    return Fail(built, result, profile, $"Unity's build {report.summary.result} with {report.summary.totalErrors} error(s); the console has them. The previous build in the output folder was kept.", clock);
+                }
+
+                WriteBuildInfo(profile, target, building);
+                DeleteFolder(output);
+                Directory.Move(building, output);
+
+                List<string> assets = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(DependencyPrediction.IsContent).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
+                List<string> files = Directory.GetFiles(output, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(output, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList();
+                long size = files.Sum(f => new FileInfo(Path.Combine(output, f)).Length);
+                built.Finish(true, $"Built {roots.Count} root(s), {EditorUtility.FormatBytes(size)}, into {ContentOutputPath.ForDisplay(output)}.", assets, files, size, clock.Elapsed);
+
+                // A profile that isn't saved as an asset has no GUID to keep its history under.
+                if (!string.IsNullOrEmpty(profile.Guid))
+                {
+                    ContentBuildHistory.Save(new ContentBuildHistory.Entry
+                    {
+                        ProfileGuid = profile.Guid,
+                        BuildName = profile.BuildName,
+                        BuildTarget = target.ToString(),
+                        OutputFolder = output,
+                        Assets = assets,
+                    });
+                }
+
+                return built;
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                DeleteFolder(building);
+                return Fail(built, result, profile, $"writing the output failed: {exception.Message}. Close programs using files in {ContentOutputPath.ForDisplay(output)} and build again.", clock);
+            }
+        }
+
+        /// <summary>Null when the folder may be replaced: missing, empty, or a previous content build.</summary>
+        internal static string CheckOutputFolder(string output)
+        {
+            if (ContentOutputPath.IsImportedByUnity(output))
+            {
+                return $"its output folder {ContentOutputPath.ForDisplay(output)} is inside Assets or Packages, where Unity would import the built files. Pick a folder outside them, such as Builds/.";
+            }
+
+            if (File.Exists(output))
+            {
+                return $"its output path {ContentOutputPath.ForDisplay(output)} is a file. Pick a folder.";
+            }
+
+            if (!Directory.Exists(output) || !Directory.EnumerateFileSystemEntries(output).Any() || IsContentBuild(output))
+            {
+                return null;
+            }
+
+            return $"its output folder {ContentOutputPath.ForDisplay(output)} has files but no previous content build, so it wasn't replaced. Pick another output path, or empty the folder yourself.";
+        }
+
+        /// <summary>True when the folder holds a content build: ours, or Unity's from before the package wrote build info.</summary>
+        internal static bool IsContentBuild(string folder)
+        {
+            return File.Exists(Path.Combine(folder, ContentBuildInfo.FILE_NAME)) || File.Exists(Path.Combine(folder, k_UnityManifestFile));
+        }
+
+        private static BuildContentOptions BuildOptions(Snapshot profile, ContentBuildOptions options)
+        {
+            BuildContentOptions flags = BuildContentOptions.None;
+            if (profile.UseArchive || profile.Compression != ContentCompression.Uncompressed)
+            {
+                flags |= BuildContentOptions.UseArchive;
+            }
+
+            if (!profile.WriteTypeTrees)
+            {
+                flags |= BuildContentOptions.DisableWriteTypeTree | BuildContentOptions.SerializeUnityVersion;
+            }
+
+            if (options.CleanBuildCache)
+            {
+                flags |= BuildContentOptions.CleanBuildCache;
+            }
+
+            return flags;
+        }
+
+        private static void WriteBuildInfo(Snapshot profile, BuildTarget target, string folder)
+        {
+            string packageVersion = PackageInfo.FindForAssembly(typeof(ContentBuilder).Assembly)?.version ?? "unknown";
+            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow);
+            File.WriteAllText(Path.Combine(folder, ContentBuildInfo.FILE_NAME), info.ToJson());
+        }
+
+        private static ProfileBuildResult Fail(ProfileBuildResult built, ContentBuildResult result, Snapshot profile, string reason, Stopwatch clock)
+        {
+            built.Finish(false, $"Not built: {reason}", null, null, 0, clock.Elapsed);
+            result.Problem(CheckSeverity.Error, $"wasn't built: {reason}", profile.Name, profile.Guid);
+            return built;
+        }
+
+        private static ContentBuildResult Finish(ContentBuildResult result, string message, Stopwatch clock)
+        {
+            result.Finish(message, clock.Elapsed);
+            Log(result);
+            result.Save();
+            ContentBuildEvents.RaiseBuildFinished(result);
+            return result;
+        }
+
+        private static void Log(ContentBuildResult result)
+        {
+            foreach (ContentBuildProblem problem in result.Problems)
+            {
+                Object context = problem.Profile;
+                if (problem.Severity == CheckSeverity.Error)
+                {
+                    Debug.LogError(problem.ToString(), context);
+                }
+                else
+                {
+                    Debug.LogWarning(problem.ToString(), context);
+                }
+            }
+
+            string summary = $"Content Toolchain: {result.Message} {result.Errors} error(s), {result.Warnings} warning(s), {result.Duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)} s.";
+            if (result.Succeeded)
+            {
+                Debug.Log(summary);
+            }
+            else
+            {
+                Debug.LogError(summary);
+            }
+        }
+
+        private static void DeleteFolder(string folder)
+        {
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        private static string GuidOf(ContentProfile profile)
+        {
+            return AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(profile));
+        }
+
+        /// <summary>The settings of one profile that building needs, read before Unity's build unloads the profile.</summary>
+        private sealed class Snapshot
+        {
+            public Snapshot(ContentProfile profile, List<string> roots, BuildTarget target)
+            {
+                Name = profile.name;
+                Guid = GuidOf(profile);
+                BuildName = profile.BuildName;
+                Output = ContentOutputPath.Resolve(profile, target);
+                Compression = profile.Compression;
+                UseArchive = profile.UseArchive;
+                WriteTypeTrees = profile.WriteTypeTrees;
+                Roots = roots;
+            }
+
+            public string Name { get; }
+
+            public string Guid { get; }
+
+            public string BuildName { get; }
+
+            public string Output { get; }
+
+            public ContentCompression Compression { get; }
+
+            public bool UseArchive { get; }
+
+            public bool WriteTypeTrees { get; }
+
+            public List<string> Roots { get; }
+        }
+    }
+}

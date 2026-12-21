@@ -7,8 +7,8 @@ using UnityEngine.UIElements;
 namespace ContentToolchain
 {
     /// <summary>
-    /// The content profile inspector: its fields, the check results, and a preview of what it would ship, grouped by
-    /// content type with the reason each asset was found. Discovery touches the AssetDatabase, so it reruns at most
+    /// The content profile inspector: its fields, building it, the check results, and a preview of what it would ship,
+    /// grouped by content type with the reason each asset was found. Discovery touches the AssetDatabase, so it reruns at most
     /// once per editor frame after a change.
     /// </summary>
     [CustomEditor(typeof(ContentProfile))]
@@ -29,6 +29,10 @@ namespace ContentToolchain
             }
         }
 
+        private Label m_ResolvedOutput;
+        private PropertyField m_UseArchive;
+        private Button m_ShowOutput;
+        private string m_OutputFolder;
         private VisualElement m_Issues;
         private Label m_Summary;
         private ListView m_Preview;
@@ -49,6 +53,20 @@ namespace ContentToolchain
 
             root.Add(Section("Exclude", "Assets these rules find are left out."));
             root.Add(new DiscoveryRuleList(serializedObject.FindProperty("m_ExcludeRules"), "Add Exclude Rule"));
+
+            root.Add(Section("Output", "Where and how the content directory is built."));
+            root.Add(new PropertyField(serializedObject.FindProperty("m_OutputPath")));
+            m_ResolvedOutput = new Label().WithClass("ct-output__resolved");
+            root.Add(m_ResolvedOutput);
+            root.Add(new PropertyField(serializedObject.FindProperty("m_Compression")));
+            m_UseArchive = new PropertyField(serializedObject.FindProperty("m_UseArchive"));
+            root.Add(m_UseArchive);
+            root.Add(new PropertyField(serializedObject.FindProperty("m_WriteTypeTrees")));
+            var buttons = new VisualElement().WithClass("ct-output__buttons");
+            buttons.Add(new Button(() => ContentBuildActions.Build((ContentProfile)target)) { text = "Build" });
+            m_ShowOutput = new Button(() => EditorUtility.RevealInFinder(m_OutputFolder)) { text = "Show Output" };
+            buttons.Add(m_ShowOutput);
+            root.Add(buttons);
 
             root.Add(Section("Checks"));
             m_Issues = new VisualElement().WithClass("ct-issues");
@@ -111,6 +129,11 @@ namespace ContentToolchain
             {
                 return;
             }
+
+            m_OutputFolder = ContentOutputPath.Resolve(profile, EditorUserBuildSettings.activeBuildTarget);
+            m_ResolvedOutput.text = m_OutputFolder != null ? $"Builds to {ContentOutputPath.ForDisplay(m_OutputFolder)}" : string.Empty;
+            m_UseArchive.EnableInClassList("ct-hidden", profile.Compression != ContentCompression.Uncompressed);
+            m_ShowOutput.SetEnabled(m_OutputFolder != null && System.IO.Directory.Exists(m_OutputFolder));
 
             CheckReport report = ContentChecks.Run(profile);
             ShowIssues(report.Issues);

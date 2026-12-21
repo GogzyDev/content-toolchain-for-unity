@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: Item_Dlc
   m_EditorClassIdentifier: ContentToolchain.TestFixtures::ContentToolchain.TestFixtures.FixtureItem
   label: Dlc
+  icon: {fileID: 2800000, guid: 5bb873adff303617bb45e3a3d146f39a, type: 3}

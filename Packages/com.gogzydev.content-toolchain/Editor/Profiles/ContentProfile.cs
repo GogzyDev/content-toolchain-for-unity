@@ -27,6 +27,18 @@ namespace ContentToolchain
         [Tooltip("Rules whose assets are left out, even when an Include rule found them.")]
         [SerializeReference] private List<DiscoveryRule> m_ExcludeRules = new List<DiscoveryRule>();
 
+        [Tooltip("The folder the content directory is built into, relative to the project folder or absolute. Tokens: {Platform}, {Name}, {Version}, {BuildProfile}.")]
+        [SerializeField] private string m_OutputPath = ContentOutputPath.DEFAULT;
+
+        [Tooltip("How the content directory's files are compressed.")]
+        [SerializeField] private ContentCompression m_Compression = ContentCompression.LZ4Runtime;
+
+        [Tooltip("Write the uncompressed directory as one archive file instead of loose files.")]
+        [SerializeField] private bool m_UseArchive = true;
+
+        [Tooltip("Write type information with the data, so the directory still loads correctly after a content type's fields change. Turning it off makes the directory smaller, but a player must then match the content exactly.")]
+        [SerializeField] private bool m_WriteTypeTrees = true;
+
         /// <summary>The content directory's name: the build name field, or the asset's name when that's empty.</summary>
         public string BuildName => string.IsNullOrWhiteSpace(m_BuildName) ? name : m_BuildName.Trim();
 
@@ -38,6 +50,21 @@ namespace ContentToolchain
 
         /// <summary>The rules whose assets are left out. An entry is null when its class was deleted or renamed.</summary>
         public IReadOnlyList<DiscoveryRule> ExcludeRules => m_ExcludeRules;
+
+        /// <summary>
+        /// Where the content directory is built: relative to the project folder or absolute, with the tokens
+        /// <c>{Platform}</c>, <c>{Name}</c>, <c>{Version}</c> and <c>{BuildProfile}</c>.
+        /// </summary>
+        public string OutputPath => m_OutputPath;
+
+        /// <summary>How the content directory's files are compressed.</summary>
+        public ContentCompression Compression => m_Compression;
+
+        /// <summary>Whether an uncompressed directory is written as one archive file; compressed ones always are.</summary>
+        public bool UseArchive => m_UseArchive;
+
+        /// <summary>Whether type information is written with the data (the default), so changed content types still load.</summary>
+        public bool WriteTypeTrees => m_WriteTypeTrees;
 
         /// <summary>Runs the profile's rules and returns what it would ship, with the reasons and any rule problems.</summary>
         public DiscoveryResult Discover()
@@ -55,6 +82,14 @@ namespace ContentToolchain
         internal void SetBuildName(string buildName)
         {
             m_BuildName = buildName;
+        }
+
+        internal void SetOutput(string outputPath, ContentCompression compression = ContentCompression.LZ4Runtime, bool writeTypeTrees = true, bool useArchive = true)
+        {
+            m_OutputPath = outputPath;
+            m_Compression = compression;
+            m_WriteTypeTrees = writeTypeTrees;
+            m_UseArchive = useArchive;
         }
     }
 }

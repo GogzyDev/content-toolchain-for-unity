@@ -13,3 +13,5 @@ MonoBehaviour:
   m_Name: Wolf
   m_EditorClassIdentifier: ContentToolchain.TestFixtures::ContentToolchain.TestFixtures.FixtureCreature
   species: wolf
+  portrait:
+    m_LoadableObjectId: {fileID: 2800000, loadable: 1, guid: db37afb4145f0dac0ac2508454367cf2, type: 3}

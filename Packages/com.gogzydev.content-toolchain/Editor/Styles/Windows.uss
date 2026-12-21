@@ -1,0 +1,62 @@
+.ct-window__list-item {
+    -unity-text-align: middle-left;
+    padding-left: 6px;
+}
+
+.ct-window__details {
+    padding: 4px 8px;
+}
+
+.ct-window__empty {
+    opacity: 0.7;
+    margin: 4px;
+    white-space: normal;
+}
+
+.ct-report {
+    padding: 6px 10px;
+}
+
+.ct-report__title {
+    white-space: normal;
+    font-size: 15px;
+    -unity-font-style: bold;
+}
+
+.ct-report__subtitle {
+    white-space: normal;
+    opacity: 0.7;
+    margin-bottom: 4px;
+}
+
+.ct-report__section {
+    white-space: normal;
+    margin-top: 10px;
+    margin-bottom: 2px;
+}
+
+.ct-report__profile {
+    flex-direction: row;
+    align-items: center;
+    min-height: 22px;
+}
+
+.ct-report__profile-name {
+    -unity-font-style: bold;
+    min-width: 140px;
+}
+
+.ct-report__profile-detail {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.ct-report__duplicate {
+    margin-left: 4px;
+    white-space: normal;
+}
+
+.ct-report__duplicate--package {
+    opacity: 0.6;
+}

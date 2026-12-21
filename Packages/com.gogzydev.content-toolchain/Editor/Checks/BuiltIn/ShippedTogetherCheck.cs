@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEditor;
 
 namespace ContentToolchain
 {
     /// <summary>
-    /// Mistakes between profiles that ship together: two directories with one name can't both be registered, and an
-    /// asset in two directories ships twice, as two separate copies.
+    /// Mistakes between profiles that ship together: two directories with one name can't both be registered, two
+    /// profiles with one output folder overwrite each other, and an asset in two directories ships twice, as two
+    /// separate copies.
     /// </summary>
     internal sealed class ShippedTogetherCheck : ContentCheck
     {
@@ -24,6 +26,13 @@ namespace ContentToolchain
                     if (string.Equals(a.BuildName, b.BuildName, StringComparison.OrdinalIgnoreCase))
                     {
                         context.Error($"Content profiles '{a.name}' and '{b.name}' have the same build name '{a.BuildName}', so only one of their directories could be registered. Rename one.", b);
+                    }
+
+                    BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
+                    string outputA = ContentOutputPath.Resolve(a, target);
+                    if (outputA != null && string.Equals(outputA, ContentOutputPath.Resolve(b, target), StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Error($"Content profiles '{a.name}' and '{b.name}' build into the same folder, {ContentOutputPath.ForDisplay(outputA)}, so one would replace the other. Give one another output path, or use the {{Name}} token.", b);
                     }
 
                     var paths = new HashSet<string>(results[i].Assets.Select(asset => asset.Path), StringComparer.Ordinal);

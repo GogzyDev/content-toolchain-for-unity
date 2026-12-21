@@ -121,3 +121,14 @@
 .ct-content-types {
     margin-top: 8px;
 }
+
+.ct-output__resolved {
+    opacity: 0.7;
+    margin: 0 4px 2px 4px;
+    white-space: normal;
+}
+
+.ct-output__buttons {
+    flex-direction: row;
+    margin-top: 4px;
+}
