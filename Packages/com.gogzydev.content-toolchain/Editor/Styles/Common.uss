@@ -12,3 +12,18 @@
     -unity-font-style: bold;
     margin-bottom: 8px;
 }
+
+.ct-settings__header {
+    -unity-font-style: bold;
+    margin-top: 12px;
+    margin-bottom: 4px;
+}
+
+.ct-settings__note {
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.ct-settings__profiles {
+    margin-left: 16px;
+}

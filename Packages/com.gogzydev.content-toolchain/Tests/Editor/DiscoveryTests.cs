@@ -60,12 +60,12 @@ namespace ContentToolchain.Tests
 
         private static IEnumerable<TestCaseData> BuiltInRules()
         {
-            yield return new TestCaseData(new EverywhereRule(), new[] { "Axe", "Bow", "Bundle", "Item_A", "Item_B", "Item_Dlc", "Item_Other", "Sword", "Wolf" }).SetName("Everywhere");
+            yield return new TestCaseData(new EverywhereRule(), new[] { "Axe", "Axe_Dlc", "Bow", "Bundle", "Item_A", "Item_B", "Item_Dlc", "Item_Other", "Sword", "Wolf" }).SetName("Everywhere");
             yield return new TestCaseData(Folders(true, k_Content + "/Base"), new[] { "Axe", "Bow", "Item_A", "Item_B", "Sword", "Wolf" }).SetName("Folders, with subfolders");
             yield return new TestCaseData(Folders(false, k_Content + "/Base"), new[] { "Item_A", "Item_B" }).SetName("Folders, without subfolders");
             var pattern = new FolderPatternRule();
             pattern.SetPattern("**/Dlc/*");
-            yield return new TestCaseData(pattern, new[] { "Item_Dlc" }).SetName("Folder pattern");
+            yield return new TestCaseData(pattern, new[] { "Axe_Dlc", "Item_Dlc" }).SetName("Folder pattern");
             yield return new TestCaseData(AssetList(k_Content + "/Base/Item_A.asset", k_Content + "/Base/Creatures/Wolf.asset"), new[] { "Item_A", "Wolf" }).SetName("Asset list");
             var any = new LabelsRule();
             any.EditableLabels.Add("ct-base");
@@ -98,7 +98,7 @@ namespace ContentToolchain.Tests
 
             DiscoveryResult result = profile.Discover();
 
-            Assert.That(result.Assets.Select(a => System.IO.Path.GetFileNameWithoutExtension(a.Path)), Is.EqualTo(new[] { "Item_A", "Axe", "Bow", "Sword" }));
+            Assert.That(result.Assets.Select(a => System.IO.Path.GetFileNameWithoutExtension(a.Path)), Is.EqualTo(new[] { "Item_A", "Axe", "Bow", "Sword", "Axe_Dlc" }));
             DiscoveredAsset sword = result.Assets.Single(a => a.Path.EndsWith("/Sword.asset"));
             Assert.That(sword.ContentType.Type, Is.EqualTo(typeof(FixtureWeapon)));
             Assert.That(sword.ContentType.Mode, Is.EqualTo(ContentTypeMode.Indexed));

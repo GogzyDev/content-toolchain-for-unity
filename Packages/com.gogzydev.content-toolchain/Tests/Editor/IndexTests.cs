@@ -8,9 +8,9 @@ using Object = UnityEngine.Object;
 namespace ContentToolchain.Tests
 {
     /// <summary>
-    /// Content indexes made from the fixtures in memory, as Play mode uses them: key lookups, queries over baked values,
-    /// and the mistakes in keys and values that stop a build. The same expectations run against a built index in
-    /// <c>ContentToolchain.Tests.IndexTests</c>.
+    /// Indexed content in the editor: the loaders over project content (in-memory indexes) give the answers
+    /// <c>ContentToolchain.Tests.BuiltContentTests</c> expects from built content, and the mistakes in keys and values
+    /// that stop a build are reported.
     /// </summary>
     internal sealed class IndexTests
     {
@@ -28,29 +28,28 @@ namespace ContentToolchain.Tests
 
             m_Created.Clear();
             EditorContentIndexes.Clear();
+            ProjectContentBackend.ProfilesOverride = null;
+            ProjectContentBackend.Refresh();
         }
 
         [Test]
-        public void EditorIndex_FindsByKeyAndAnswersQueries()
+        public void ProjectContent_LoadersGiveTheSameAnswersAsBuiltContent()
         {
-            ContentProfile profile = DiscoveryTests.Profile(m_Created, new (System.Type, ContentTypeMode)[0], DiscoveryTests.Folders(true, k_Weapons));
+            ContentProfile profile = DiscoveryTests.Profile(m_Created, new[] { (typeof(FixtureItem), ContentTypeMode.Root) }, DiscoveryTests.Folders(true, "Assets/TestFixtures/Content/Base"));
+            profile.name = "Base";
             profile.EditableContentTypes.Add(new ContentType(TestScripts.Of(typeof(FixtureWeapon)), null, new[] { "category", "damage" }));
+            ProjectContentBackend.ProfilesOverride = new List<ContentProfile> { profile };
+            ProjectContentBackend.Refresh();
 
-            ContentIndex index = EditorContentIndexes.Get(profile, typeof(FixtureWeapon));
-
-            Assert.That(index.Count, Is.EqualTo(3));
-            Assert.That(index.ContentType, Is.EqualTo(typeof(FixtureWeapon)));
-            Assert.That(index.Columns.Select(c => c.Name), Is.EqualTo(new[] { "weaponId", "category", "damage" }));
-            Assert.That(index.TryFind("axe", out int axe), Is.True);
-            Assert.That(index.TryFind("spear", out _), Is.False);
-            Assert.That(LoadableObjectIdEditorUtility.LoadableObjectIdToObject(index.GetId(axe)), Is.EqualTo(AssetDatabase.LoadMainAssetAtPath(k_Weapons + "/Axe.asset")));
-
-            ContentIndexColumn<WeaponCategory> category = index.GetColumn<WeaponCategory>("category");
-            ContentIndexColumn<int> damage = index.GetColumn<int>("damage");
-            ContentIndexSelection strongMelee = index.Where(category, c => c == WeaponCategory.Melee).Where(damage, d => d > 10);
-            Assert.That(strongMelee.Select(entry => index.GetColumn<string>("weaponId")[entry]), Is.EqualTo(new[] { "axe" }));
-            Assert.That(index.Where(category, damage, (c, d) => c == WeaponCategory.Melee || d < 9).Count, Is.EqualTo(3));
-            Assert.That(() => index.GetColumn<string>("damage"), Throws.ArgumentException.With.Message.Contains("holds Int32 values"));
+            // The same expectations as ContentToolchain.Tests.BuiltContentTests, against the project.
+            using var items = new ContentLoader<FixtureItem>();
+            using var weapons = new IndexedContentLoader<FixtureWeapon>();
+            Assert.That(items.Roots.Select(r => r.name), Is.EqualTo(new[] { "Item_A", "Item_B" }));
+            Assert.That(weapons.Count, Is.EqualTo(3));
+            Assert.That(weapons.Load("axe"), Is.EqualTo(AssetDatabase.LoadMainAssetAtPath(k_Weapons + "/Axe.asset")));
+            Assert.That(weapons.Where<WeaponCategory, int>("category", "damage", (c, d) => c == WeaponCategory.Melee && d > 10).Select(e => e.GetValue<string>("weaponId")), Is.EqualTo(new[] { "axe" }));
+            Assert.That(() => weapons.Load("spear"), Throws.TypeOf<KeyNotFoundException>().With.Message.Contains("no FixtureWeapon has the key 'spear'"));
+            Assert.That(() => weapons.Where<string>("damage", _ => true), Throws.ArgumentException.With.Message.Contains("has no String column 'damage'"));
         }
 
         private static IEnumerable<TestCaseData> KeyAndValueMistakes()

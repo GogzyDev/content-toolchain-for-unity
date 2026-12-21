@@ -41,6 +41,7 @@ namespace ContentToolchain
                 return null;
             }
 
+            result.Index.name = $"{profile.BuildName} {result.Index.name}";
             result.Index.hideFlags = HideFlags.HideAndDontSave;
             s_Cache[(profile.GetEntityId(), type)] = result.Index;
             return result.Index;

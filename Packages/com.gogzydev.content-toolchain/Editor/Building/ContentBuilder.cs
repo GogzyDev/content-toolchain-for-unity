@@ -163,7 +163,7 @@ namespace ContentToolchain
             }
             finally
             {
-                GeneratedIndexes.Delete();
+                GeneratedAssets.Delete();
             }
         }
 
@@ -184,11 +184,13 @@ namespace ContentToolchain
                         return null;
                     }
 
+                    index.Index.name = $"{profile.BuildName} {index.Index.name}";
                     generated.Add((profile, profile.BuildName, index.Index));
                 }
             }
 
-            List<string> paths = GeneratedIndexes.Save(generated.Select(g => (g.BuildName, g.Index)).ToList());
+            GeneratedAssets.Delete();
+            List<string> paths = GeneratedAssets.Save(generated.Select(g => (UnityEngine.Object)g.Index).ToList());
             var byProfile = discoveries.ToDictionary(d => d.Profile, d => new List<string>());
             for (int i = 0; i < generated.Count; i++)
             {
@@ -280,8 +282,10 @@ namespace ContentToolchain
         private static List<ContentDuplicate> FindDuplicates(IReadOnlyList<(string ProfileGuid, string BuildName, IReadOnlyDictionary<string, string> Assets)> directories, BuildTarget target)
         {
             var all = directories.ToList();
+            // A previous build with a build name being built now is the same directory: they replace each other, never ship together.
             var included = new HashSet<string>(directories.Select(d => d.ProfileGuid));
-            foreach (ContentBuildHistory.Entry entry in ContentBuildHistory.LoadAll(target).Where(e => !included.Contains(e.ProfileGuid)))
+            var names = new HashSet<string>(directories.Select(d => d.BuildName), StringComparer.OrdinalIgnoreCase);
+            foreach (ContentBuildHistory.Entry entry in ContentBuildHistory.LoadAll(target).Where(e => !included.Contains(e.ProfileGuid) && !names.Contains(e.BuildName)))
             {
                 all.Add((entry.ProfileGuid, entry.BuildName, entry.Assets.ToDictionary(a => a, a => (string)null)));
             }
@@ -377,7 +381,7 @@ namespace ContentToolchain
                 DeleteFolder(output);
                 Directory.Move(building, output);
 
-                List<string> assets = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(p => DependencyPrediction.IsContent(p) && !GeneratedIndexes.Contains(p)).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
+                List<string> assets = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(p => DependencyPrediction.IsContent(p) && !GeneratedAssets.Contains(p)).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
                 List<string> files = Directory.GetFiles(output, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(output, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList();
                 long size = files.Sum(f => new FileInfo(Path.Combine(output, f)).Length);
                 built.Finish(true, $"Built {roots.Count} root(s), {EditorUtility.FormatBytes(size)}, into {ContentOutputPath.ForDisplay(output)}.", assets, files, size, clock.Elapsed);
@@ -455,7 +459,7 @@ namespace ContentToolchain
         private static void WriteBuildInfo(Snapshot profile, BuildTarget target, string folder)
         {
             string packageVersion = PackageInfo.FindForAssembly(typeof(ContentBuilder).Assembly)?.version ?? "unknown";
-            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow);
+            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow, ContentLayoutHash.Compute());
             File.WriteAllText(Path.Combine(folder, ContentBuildInfo.FILE_NAME), info.ToJson());
         }
 

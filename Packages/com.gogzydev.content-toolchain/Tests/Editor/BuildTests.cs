@@ -48,6 +48,15 @@ namespace ContentToolchain.Tests
             m_Dlc = Profile("Dlc", (typeof(FixtureItem), ContentTypeMode.Root));
             m_Dlc.EditableIncludeRules.Add(DiscoveryTests.Folders(true, k_Content + "/Dlc"));
 
+            // An earlier build of another profile under the same build name is the same directory, not a duplicate (regression).
+            ContentBuildHistory.Save(new ContentBuildHistory.Entry
+            {
+                ProfileGuid = AssetDatabase.AssetPathToGUID("Assets/TestFixtures/Profiles/Base.asset"),
+                BuildName = "Base",
+                BuildTarget = EditorUserBuildSettings.activeBuildTarget.ToString(),
+                Assets = { k_Content + "/Base/Item_A.asset" },
+            });
+
             ContentBuildEvents.CollectingRoots += DropItemB;
             try
             {
@@ -92,10 +101,10 @@ namespace ContentToolchain.Tests
             Assert.That(m_RootsSeenByHandler, Has.Member(k_Content + "/Base/Item_B.asset"));
 
             ProfileBuildResult built = m_Result.Profiles[0];
-            Assert.That(built.Roots.Where(r => !GeneratedIndexes.Contains(r)), Is.EquivalentTo(new[] { "Item_A", "Wolf" }.Select(Find)), "the handler removed Item_B");
-            Assert.That(built.Roots.Where(GeneratedIndexes.Contains).Count(), Is.EqualTo(1), "the weapons' index is their only root");
+            Assert.That(built.Roots.Where(r => !GeneratedAssets.Contains(r)), Is.EquivalentTo(new[] { "Item_A", "Wolf" }.Select(Find)), "the handler removed Item_B");
+            Assert.That(built.Roots.Where(GeneratedAssets.Contains).Count(), Is.EqualTo(1), "the weapons' index is their only root");
             Assert.That(built.Assets, Has.Member(Find("Axe")).And.Member(Find("Bow")).And.Member(Find("Sword")), "indexed weapons ship as separately loadable objects");
-            Assert.That(AssetDatabase.IsValidFolder(GeneratedIndexes.FOLDER), Is.False);
+            Assert.That(AssetDatabase.IsValidFolder(GeneratedAssets.FOLDER), Is.False);
             Assert.That(built.OutputFolder, Does.EndWith($"{k_Temp}/{EditorUserBuildSettings.activeBuildTarget}/Base"));
             Assert.That(built.Files, Has.Member(ContentBuildInfo.FILE_NAME).And.Member("content0.archive"));
             Assert.That(Directory.Exists(built.OutputFolder + ".building"), Is.False);

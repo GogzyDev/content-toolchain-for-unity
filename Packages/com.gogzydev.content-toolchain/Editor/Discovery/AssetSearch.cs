@@ -40,7 +40,7 @@ namespace ContentToolchain
                 foreach (string guid in guids)
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
-                    if (GeneratedIndexes.Contains(path))
+                    if (GeneratedAssets.Contains(path))
                     {
                         continue;
                     }

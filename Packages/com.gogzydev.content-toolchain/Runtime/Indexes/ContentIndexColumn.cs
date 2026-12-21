@@ -28,6 +28,9 @@ namespace ContentToolchain
         public abstract int Count { get; }
 
         internal abstract void AddBoxed(object value);
+
+        /// <summary>The value of <paramref name="entry"/>, boxed; for merging indexes, not for queries.</summary>
+        internal abstract object GetBoxed(int entry);
     }
 
     /// <summary>The values of one field, typed, one per entry of a <see cref="ContentIndex"/>.</summary>
@@ -49,6 +52,11 @@ namespace ContentToolchain
 
         /// <summary>Every value, in entry order.</summary>
         public IReadOnlyList<T> Values => m_Values;
+
+        internal override object GetBoxed(int entry)
+        {
+            return m_Values[entry];
+        }
 
         internal override void AddBoxed(object value)
         {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace ContentToolchain
@@ -41,6 +42,9 @@ namespace ContentToolchain
 
         /// <summary>The content directory's name: the build name field, or the asset's name when that's empty.</summary>
         public string BuildName => string.IsNullOrWhiteSpace(m_BuildName) ? name : m_BuildName.Trim();
+
+        /// <summary>The profile asset's GUID; empty for a profile that isn't saved as an asset.</summary>
+        internal string Guid => AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(this));
 
         /// <summary>The types this profile ships.</summary>
         public IReadOnlyList<ContentType> ContentTypes => m_ContentTypes;

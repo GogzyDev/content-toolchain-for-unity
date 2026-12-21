@@ -6,10 +6,11 @@ namespace ContentToolchain
     /// <summary>
     /// The small file every content build writes into its content directory. It marks the folder as a content build
     /// (so a later build may replace it, and folder scans can find it), and records what the directory was built for,
-    /// so registration can refuse a directory that doesn't match the player.
+    /// so registration can refuse a directory that doesn't match the player. Registered directories expose it through
+    /// <see cref="ContentDirectory.Info"/>.
     /// </summary>
     [Serializable]
-    internal sealed class ContentBuildInfo
+    public sealed class ContentBuildInfo
     {
         /// <summary>The file's name inside the content directory.</summary>
         public const string FILE_NAME = "ContentBuildInfo.json";
@@ -26,9 +27,11 @@ namespace ContentToolchain
         [SerializeField] private string m_Compression;
         [SerializeField] private string m_ProfileGuid;
         [SerializeField] private string m_BuiltAt;
+        [SerializeField] private string m_LayoutHash;
 
-        public ContentBuildInfo(string buildName, string buildTarget, string unityVersion, string packageVersion, bool writeTypeTrees, string compression, string profileGuid, DateTime builtAt)
+        internal ContentBuildInfo(string buildName, string buildTarget, string unityVersion, string packageVersion, bool writeTypeTrees, string compression, string profileGuid, DateTime builtAt, string layoutHash)
         {
+            m_LayoutHash = layoutHash;
             m_BuildName = buildName;
             m_BuildTarget = buildTarget;
             m_UnityVersion = unityVersion;
@@ -39,20 +42,32 @@ namespace ContentToolchain
             m_BuiltAt = builtAt.ToUniversalTime().ToString("o");
         }
 
+        /// <summary>The layout of the build info file itself.</summary>
         public int FormatVersion => m_FormatVersion;
 
+        /// <summary>The content profile's build name; unique among registered directories.</summary>
         public string BuildName => m_BuildName;
 
         /// <summary>The editor's <c>BuildTarget</c> name the directory was built for.</summary>
         public string BuildTarget => m_BuildTarget;
 
+        /// <summary>The Unity version that built it; players of another version refuse it.</summary>
         public string UnityVersion => m_UnityVersion;
 
+        /// <summary>The Content Toolchain version that built it.</summary>
         public string PackageVersion => m_PackageVersion;
 
+        /// <summary>
+        /// Whether type trees were written. Without them a directory loads only in a player whose content types have the
+        /// same serialized layout (<see cref="LayoutHash"/>), and never in the editor.
+        /// </summary>
         public bool WriteTypeTrees => m_WriteTypeTrees;
 
+        /// <summary>The compression it was built with.</summary>
         public string Compression => m_Compression;
+
+        /// <summary>A hash of the serialized layout of the project's runtime types when it was built.</summary>
+        public string LayoutHash => m_LayoutHash;
 
         /// <summary>The GUID of the content profile it was built from.</summary>
         public string ProfileGuid => m_ProfileGuid;
@@ -60,13 +75,13 @@ namespace ContentToolchain
         /// <summary>When it was built, in UTC, as ISO 8601.</summary>
         public string BuiltAt => m_BuiltAt;
 
-        public string ToJson()
+        internal string ToJson()
         {
             return JsonUtility.ToJson(this, true);
         }
 
         /// <summary>Reads a build info file's text; null when it isn't one.</summary>
-        public static ContentBuildInfo FromJson(string json)
+        internal static ContentBuildInfo FromJson(string json)
         {
             try
             {
