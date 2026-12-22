@@ -33,6 +33,7 @@ namespace ContentToolchain
         /// </summary>
         internal static void SetOverride(IEnumerable<string> directories, IEnumerable<string> scanFolders = null)
         {
+            // An empty override reads as none (see Plan), so it needs at least one directory.
             SessionState.SetString(k_OverrideKey, string.Join("\n", directories));
             SessionState.SetString(k_OverrideScanKey, string.Join("\n", scanFolders ?? new string[0]));
         }
@@ -80,12 +81,28 @@ namespace ContentToolchain
 
         private static void Start()
         {
-            PlayModeContentSettings settings = PlayModeContentSettings.instance;
-            string overridden = SessionState.GetString(k_OverrideKey, null);
-            if (overridden == null && settings.Source == PlayModeContentSource.Project)
+            ContentStartupPlan plan = Plan();
+            if (plan == null)
             {
                 ContentDirectories.BeginProjectContent();
-                return;
+            }
+            else
+            {
+                ContentDirectories.Begin(plan);
+            }
+        }
+
+        /// <summary>What Play mode registers: the test override, else the user's choice; null for project content.</summary>
+        internal static ContentStartupPlan Plan()
+        {
+            PlayModeContentSettings settings = PlayModeContentSettings.instance;
+
+            // SessionState returns "" for a missing key, whatever the default, so "" means no override.
+            string overridden = SessionState.GetString(k_OverrideKey, string.Empty);
+            bool hasOverride = overridden.Length > 0;
+            if (!hasOverride && settings.Source == PlayModeContentSource.Project)
+            {
+                return null;
             }
 
             ContentToolchainSettings project = ContentToolchainSettings.instance;
@@ -95,7 +112,7 @@ namespace ContentToolchain
                 Expectation = new ContentCompatibility.Expectation(EditorTarget.ToString(), Application.unityVersion, ContentLayoutHash.Compute(), true, project.Compatibility),
             };
 
-            if (overridden != null)
+            if (hasOverride)
             {
                 foreach (string directory in overridden.Split('\n', StringSplitOptions.RemoveEmptyEntries))
                 {
@@ -103,9 +120,7 @@ namespace ContentToolchain
                 }
 
                 plan.ScanFolders.AddRange(SessionState.GetString(k_OverrideScanKey, string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries));
-
-                ContentDirectories.Begin(plan);
-                return;
+                return plan;
             }
 
             foreach (ContentProfile profile in settings.Profiles())
@@ -129,7 +144,7 @@ namespace ContentToolchain
                 }
             }
 
-            ContentDirectories.Begin(plan);
+            return plan;
         }
     }
 }
