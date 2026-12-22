@@ -11,9 +11,17 @@ namespace ContentToolchain
     /// The content of one player build profile: which content profiles its builds build and ship, and the runtime
     /// settings it overrides. Stored on the build profile itself (Unity's build profile component API), so the player
     /// and its content are configured in one place, survive renames and moves, and the content profiles stay free of
-    /// player concerns. Edited in the Build Profiles window, or from the content profile when that section isn't
-    /// available; both edit this same data.
+    /// player concerns. Edited in the Build Profiles window, from the content profile when that section isn't
+    /// available, or from scripts with <see cref="GetOrAdd"/> and the <c>Set</c> methods; all edit this same data.
     /// </summary>
+    /// <example>
+    /// <code>
+    /// ContentPlayerLink link = ContentPlayerLink.GetOrAdd(buildProfile);
+    /// link.SetMode(ContentProfiles.Find("Base"), ContentBuildMode.BuildAndInclude);
+    /// link.SetMode(ContentProfiles.Find("Dlc"), ContentBuildMode.Build);
+    /// link.SetScanFolders(new[] { "{GameFolder}/DLC" });
+    /// </code>
+    /// </example>
     public sealed class ContentPlayerLink : ScriptableObject
     {
         [SerializeField] private List<Entry> m_Profiles = new List<Entry>();
@@ -57,9 +65,18 @@ namespace ContentToolchain
             return null;
         }
 
-        /// <summary>Links <paramref name="profile"/> with <paramref name="mode"/>, or unlinks it when the mode is null.</summary>
-        internal void SetMode(ContentProfile profile, ContentBuildMode? mode)
+        /// <summary>
+        /// Links <paramref name="profile"/> with <paramref name="mode"/>, or unlinks it when the mode is null. Like every
+        /// <c>Set</c> method, it records an undo step and saves the build profile.
+        /// </summary>
+        /// <exception cref="ArgumentNullException"><paramref name="profile"/> is null.</exception>
+        public void SetMode(ContentProfile profile, ContentBuildMode? mode)
         {
+            if (profile == null)
+            {
+                throw new ArgumentNullException(nameof(profile), "Pass the content profile to link; ContentProfiles.Find looks one up by name.");
+            }
+
             Undo.RecordObject(this, "Change Linked Content");
             int index = m_Profiles.FindIndex(e => e.Profile == profile);
             if (mode == null)
@@ -82,7 +99,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Sets the scan folder override; null turns it off and keeps the folders, to turn it on again.</summary>
-        internal void SetScanFolders(IEnumerable<string> folders)
+        public void SetScanFolders(IEnumerable<string> folders)
         {
             Undo.RecordObject(this, "Change Scan Folders");
             m_OverrideScanFolders = folders != null;
@@ -95,7 +112,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Sets the Content Compatibility override; null turns it off and keeps the value, to turn it on again.</summary>
-        internal void SetCompatibility(ContentCompatibilityMode? compatibility)
+        public void SetCompatibility(ContentCompatibilityMode? compatibility)
         {
             Undo.RecordObject(this, "Change Content Compatibility");
             m_OverrideCompatibility = compatibility != null;
@@ -131,7 +148,8 @@ namespace ContentToolchain
         /// The link stored on <paramref name="profile"/>, added if it has none. Only build profile assets can hold one;
         /// the classic platform profiles have no asset to store it in.
         /// </summary>
-        internal static ContentPlayerLink GetOrAdd(BuildProfile profile)
+        /// <exception cref="ArgumentException"><paramref name="profile"/> is null or not an asset.</exception>
+        public static ContentPlayerLink GetOrAdd(BuildProfile profile)
         {
             if (profile == null || !AssetDatabase.Contains(profile))
             {
