@@ -34,7 +34,7 @@ namespace ContentToolchain
             set
             {
                 m_Source = value;
-                Save(true);
+                Changed();
             }
         }
 
@@ -45,7 +45,7 @@ namespace ContentToolchain
             set
             {
                 m_UseAllProfiles = value;
-                Save(true);
+                Changed();
             }
         }
 
@@ -56,7 +56,7 @@ namespace ContentToolchain
             set
             {
                 m_ScanFolders = value;
-                Save(true);
+                Changed();
             }
         }
 
@@ -73,7 +73,14 @@ namespace ContentToolchain
                 m_Profiles.Add(profile);
             }
 
+            Changed();
+        }
+
+        // Saved at once, and shown in the main toolbar's switch, which may not be the view that changed it.
+        private void Changed()
+        {
             Save(true);
+            PlayModeContentToolbar.Refresh();
         }
 
         /// <summary>The profiles Play mode uses, in the order they're found.</summary>

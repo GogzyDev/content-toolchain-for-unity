@@ -21,6 +21,20 @@ namespace ContentToolchain
             };
         }
 
+        /// <summary>Builds the chosen profiles that have no build for the editor's platform, as Play mode needs them.</summary>
+        public static void BuildMissing()
+        {
+            // Content builds for the active target only, with the scripts compiled for it.
+            if (EditorUserBuildSettings.activeBuildTarget != PlayModeStartup.EditorTarget)
+            {
+                EditorUtility.DisplayDialog("Build Missing Content", $"Play mode loads content built for {PlayModeStartup.EditorTarget}, and the active platform is {EditorUserBuildSettings.activeBuildTarget}. Switch to a {PlayModeStartup.EditorTarget} build profile in File > Build Profiles, then build again.", "OK");
+                return;
+            }
+
+            ContentBuilder.Build(PlayModeStartup.MissingBuilds(PlayModeContentSettings.instance.Profiles()));
+            PlayModeContentToolbar.Refresh();
+        }
+
         private static void Build(VisualElement root)
         {
             PlayModeContentSettings settings = PlayModeContentSettings.instance;
@@ -53,14 +67,7 @@ namespace ContentToolchain
             var build = new Button { text = "Build Missing Content" }.WithClass("ct-settings__build");
             build.clicked += () => EditorApplication.delayCall += () =>
             {
-                // Content builds for the active target only, with the scripts compiled for it.
-                if (EditorUserBuildSettings.activeBuildTarget != PlayModeStartup.EditorTarget)
-                {
-                    EditorUtility.DisplayDialog("Build Missing Content", $"Play mode loads content built for {PlayModeStartup.EditorTarget}, and the active platform is {EditorUserBuildSettings.activeBuildTarget}. Switch to a {PlayModeStartup.EditorTarget} build profile in File > Build Profiles, then build again.", "OK");
-                    return;
-                }
-
-                ContentBuilder.Build(PlayModeStartup.MissingBuilds(settings.Profiles()));
+                BuildMissing();
                 Refresh();
             };
             missing.Add(build);
