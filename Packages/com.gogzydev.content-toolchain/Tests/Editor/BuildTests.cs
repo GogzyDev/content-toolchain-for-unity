@@ -157,6 +157,18 @@ namespace ContentToolchain.Tests
             }
         }
 
+        // What the Unity CLI's build and status commands report.
+        [Test]
+        public void BuildRecord_DescribesTheBuild()
+        {
+            ContentCommandRecords.BuildRecord record = ContentCommandRecords.Build(m_Result);
+
+            Assert.That(record.succeeded, Is.True);
+            Assert.That(record.profiles.Select(p => p.buildName), Is.EqualTo(new[] { "Base", "Dlc" }));
+            Assert.That(record.profiles.All(p => p.size > 0 && p.outputFolder.Length > 0), Is.True);
+            Assert.That(record.duplicates.Single(d => d.assetPath == k_Icon).buildNames, Is.EqualTo(new[] { "Base", "Dlc" }));
+        }
+
         [TestCase(true, TestName = "BuildStartingHandler_CanStopTheBuild")]
         [TestCase(false, TestName = "ProfileBuildingHandler_CanStopTheBuild")]
         public void Handler_CanStopTheBuild(bool beforeStarting)

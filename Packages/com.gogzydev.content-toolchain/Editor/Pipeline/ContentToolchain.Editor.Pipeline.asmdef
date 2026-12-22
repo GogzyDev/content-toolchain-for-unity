@@ -1,0 +1,27 @@
+{
+    "name": "ContentToolchain.Editor.Pipeline",
+    "rootNamespace": "ContentToolchain",
+    "references": [
+        "ContentToolchain.Editor",
+        "Unity.Pipeline.Attributes"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "CONTENT_TOOLCHAIN_HAS_PIPELINE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.pipeline",
+            "expression": "[1.1.0,2.0.0)",
+            "define": "CONTENT_TOOLCHAIN_HAS_PIPELINE"
+        }
+    ],
+    "noEngineReferences": false
+}
