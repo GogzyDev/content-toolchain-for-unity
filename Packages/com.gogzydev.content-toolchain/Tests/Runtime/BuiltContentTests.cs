@@ -83,6 +83,15 @@ namespace ContentToolchain.Tests
             }
         }
 
+        // Android's shipped directories are registered in place from inside the APK; a URL must reach Unity unchanged.
+        [Test]
+        public void DirectoryPaths_AreMadeAbsolute_ButUrlsAreKept()
+        {
+            const string APK = "jar:file:///data/app/game/base.apk!/assets/Content/Base";
+            Assert.That(ContentDirectories.FullPath(APK), Is.EqualTo(APK));
+            Assert.That(ContentDirectories.FullPath("/games/Game/DLC/../DLC/Pack").Replace('\\', '/'), Does.EndWith("/games/Game/DLC/Pack"));
+        }
+
 #if UNITY_EDITOR || DEBUG
         // The Loaded Content window reads only this snapshot, in Play mode and from development players.
         [UnityTest]

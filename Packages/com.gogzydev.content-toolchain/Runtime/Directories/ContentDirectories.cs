@@ -174,7 +174,7 @@ namespace ContentToolchain
                 throw new ContentDirectoryException(path, "content directories can be registered only in Play mode or in a player.");
             }
 
-            string fullPath = System.IO.Path.GetFullPath(path);
+            string fullPath = FullPath(path);
             info ??= ReadInfo(fullPath);
             if (!s_HasExpectation)
             {
@@ -298,6 +298,13 @@ namespace ContentToolchain
             s_Progress = 0f;
             s_ProjectContent = false;
             s_ToldAboutProjectContent = false;
+        }
+
+        // A file path made absolute; a URL as it is: Android's shipped directories are inside the APK
+        // (jar:file://…/base.apk!/assets/…), which GetFullPath would turn into a relative path.
+        internal static string FullPath(string path)
+        {
+            return path.Contains("://") ? path : Path.GetFullPath(path);
         }
 
         private static void Run(ContentStartupPlan plan)
