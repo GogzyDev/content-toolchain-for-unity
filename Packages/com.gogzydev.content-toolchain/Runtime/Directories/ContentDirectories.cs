@@ -35,6 +35,11 @@ namespace ContentToolchain
         /// it: a mod the player turned off, a DLC they don't own, content built for another game version (see
         /// <see cref="ContentBuildInfo.Metadata"/>). Raised for startup's directories and the game's own registrations.
         /// </summary>
+        /// <remarks>
+        /// In Automatic startup, a player registers its directories before any scene loads, and before every
+        /// <c>RuntimeInitializeOnLoadMethod</c> stage. To see them, subscribe in an <c>[OnCodeLoaded]</c> method, and
+        /// unsubscribe in an <c>[OnCodeUnloading]</c> one.
+        /// </remarks>
         public static event Action<DirectoryRegisteringEventArgs> Registering;
 
         /// <summary>Raised after a directory is registered.</summary>
