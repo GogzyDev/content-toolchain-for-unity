@@ -1,0 +1,368 @@
+/* Lanternfall: warm lantern light on a dark, cold Hollow. */
+:root {
+    --lf-ink: rgb(234, 224, 204);
+    --lf-ink-dim: rgb(160, 150, 134);
+    --lf-ember: rgb(244, 172, 84);
+    --lf-ember-dark: rgb(150, 92, 38);
+    --lf-panel: rgba(16, 14, 20, 0.82);
+    --lf-panel-light: rgba(40, 34, 44, 0.9);
+    --lf-line: rgba(244, 172, 84, 0.25);
+}
+
+.lf-hidden {
+    display: none;
+}
+
+.lf-root {
+    flex-grow: 1;
+    color: var(--lf-ink);
+    font-size: 18px;
+}
+
+.lf-menu {
+    flex-grow: 1;
+    padding: 48px 72px 32px 72px;
+    background-image: url("../Art/Menu/Backdrop.jpg");
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.lf-header {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 28px;
+}
+
+.lf-logo {
+    width: 84px;
+    height: 84px;
+    margin-right: 20px;
+    background-image: url("../Art/Menu/Logo.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lf-title {
+    font-size: 52px;
+    letter-spacing: 12px;
+    -unity-font-style: bold;
+    color: var(--lf-ember);
+}
+
+.lf-subtitle {
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--lf-ink-dim);
+}
+
+.lf-tabs {
+    flex-shrink: 0;
+    flex-direction: row;
+    margin-bottom: 18px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--lf-line);
+}
+
+.lf-tab {
+    margin: 0 8px 0 0;
+    padding: 10px 26px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--lf-ink-dim);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 3px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+}
+
+.lf-tab:hover {
+    color: var(--lf-ink);
+}
+
+.lf-tab--selected {
+    color: var(--lf-ember);
+    border-bottom-color: var(--lf-ember);
+}
+
+.lf-page {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.lf-hint {
+    margin-bottom: 16px;
+    font-size: 16px;
+    color: var(--lf-ink-dim);
+    -unity-font-style: italic;
+    white-space: normal;
+}
+
+/* Zones */
+.lf-cards {
+    flex-grow: 1;
+}
+
+.lf-cards .unity-scroll-view__content-container {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.lf-card {
+    width: 380px;
+    min-height: 300px;
+    margin-right: 22px;
+    padding: 24px;
+    background-color: var(--lf-panel);
+    border-width: 1px;
+    border-color: var(--lf-line);
+    border-radius: 6px;
+}
+
+.lf-card__title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--lf-ink);
+    white-space: normal;
+}
+
+.lf-card__meta {
+    margin: 4px 0 12px 0;
+    font-size: 15px;
+    color: var(--lf-ember);
+    white-space: normal;
+}
+
+.lf-card__text {
+    flex-grow: 1;
+    margin-bottom: 16px;
+    font-size: 17px;
+    color: var(--lf-ink-dim);
+    white-space: normal;
+}
+
+.lf-button {
+    align-self: flex-start;
+    margin: 0;
+    padding: 8px 22px;
+    font-size: 17px;
+    letter-spacing: 2px;
+    color: rgb(28, 20, 12);
+    background-color: var(--lf-ember);
+    border-width: 0;
+    border-radius: 4px;
+}
+
+.lf-button:hover {
+    background-color: rgb(255, 196, 120);
+}
+
+/* Armory */
+.lf-armory {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.lf-armory__list {
+    width: 46%;
+    margin-right: 24px;
+}
+
+.lf-filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.lf-filter {
+    margin: 0 8px 8px 0;
+    padding: 6px 14px;
+    color: var(--lf-ink-dim);
+    background-color: var(--lf-panel);
+    border-width: 1px;
+    border-color: var(--lf-line);
+    border-radius: 14px;
+}
+
+.lf-filter--selected {
+    color: rgb(28, 20, 12);
+    background-color: var(--lf-ember);
+}
+
+.lf-toggle {
+    margin: 0 0 10px 0;
+}
+
+.lf-toggle > .unity-label {
+    color: var(--lf-ink-dim);
+    min-width: 0;
+    margin-right: 10px;
+}
+
+.lf-rows {
+    flex-grow: 1;
+    flex-shrink: 1;
+    background-color: var(--lf-panel);
+    border-radius: 6px;
+}
+
+.lf-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 12px 16px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+    border-radius: 0;
+}
+
+.lf-row:hover {
+    background-color: var(--lf-panel-light);
+}
+
+.lf-row--selected {
+    background-color: rgba(244, 172, 84, 0.16);
+}
+
+.lf-row__name {
+    flex-grow: 1;
+    -unity-text-align: middle-left;
+    font-size: 19px;
+    color: var(--lf-ink);
+}
+
+.lf-row__value {
+    width: 48px;
+    -unity-text-align: middle-right;
+    font-size: 19px;
+    -unity-font-style: bold;
+    color: var(--lf-ember);
+}
+
+.lf-chip {
+    margin-left: 10px;
+    padding: 2px 10px;
+    font-size: 14px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.lf-chip--fire { color: rgb(255, 128, 72); }
+.lf-chip--frost { color: rgb(130, 200, 255); }
+.lf-chip--radiant { color: rgb(255, 230, 140); }
+.lf-chip--physical { color: rgb(200, 196, 188); }
+
+.lf-detail {
+    flex-grow: 1;
+    padding: 28px;
+    background-color: var(--lf-panel);
+    border-width: 1px;
+    border-color: var(--lf-line);
+    border-radius: 6px;
+}
+
+.lf-detail__icon {
+    width: 160px;
+    height: 160px;
+    margin-bottom: 18px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lf-detail__name {
+    font-size: 32px;
+    -unity-font-style: bold;
+}
+
+/* Satchel */
+.lf-grid {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.lf-grid .unity-scroll-view__content-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.lf-item {
+    width: 300px;
+    margin: 0 18px 18px 0;
+    padding: 18px;
+    align-items: center;
+    background-color: var(--lf-panel);
+    border-width: 1px;
+    border-color: var(--lf-line);
+    border-radius: 6px;
+}
+
+.lf-item__icon {
+    width: 96px;
+    height: 96px;
+    margin-bottom: 12px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.lf-item__name {
+    font-size: 21px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.lf-item > .lf-card__text {
+    -unity-text-align: upper-center;
+    margin-bottom: 0;
+}
+
+.lf-rarity--common { color: rgb(220, 214, 200); }
+.lf-rarity--uncommon { color: rgb(140, 214, 120); }
+.lf-rarity--rare { color: rgb(110, 170, 255); }
+.lf-rarity--relic { color: rgb(244, 172, 84); }
+
+/* Footer, zone HUD and loading */
+.lf-footer {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top-width: 1px;
+    border-top-color: var(--lf-line);
+}
+
+.lf-status {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-right: 16px;
+    font-size: 15px;
+    color: var(--lf-ink-dim);
+    white-space: normal;
+}
+
+.lf-hud {
+    position: absolute;
+    left: 48px;
+    top: 40px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.lf-hud__title {
+    margin-right: 24px;
+    font-size: 40px;
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    color: var(--lf-ink);
+    text-shadow: 0 2px 8px rgb(0, 0, 0);
+}
+
+.lf-loading {
+    position: absolute;
+    right: 56px;
+    bottom: 44px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--lf-ember);
+    -unity-font-style: italic;
+}

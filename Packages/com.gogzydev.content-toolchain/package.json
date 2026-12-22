@@ -8,5 +8,12 @@
   "documentationUrl": "https://gogzydev.github.io/content-toolchain-for-unity/",
   "changelogUrl": "https://github.com/gogzydev/content-toolchain-for-unity/blob/main/Packages/com.gogzydev.content-toolchain/CHANGELOG.md",
   "author": { "name": "GogzyDev", "url": "https://github.com/gogzydev" },
-  "keywords": ["content", "content directories", "build", "loading", "dlc", "scenes"]
+  "keywords": ["content", "content directories", "build", "loading", "dlc", "scenes"],
+  "samples": [
+    {
+      "displayName": "Getting Started",
+      "description": "Lanternfall, a small menu over two content directories: a base game and a DLC. Zones and items are roots, weapons are indexed, icons are Loadable references, and each zone's scene loads by id, in Play mode and in a player.",
+      "path": "Samples~/GettingStarted"
+    }
+  ]
 }

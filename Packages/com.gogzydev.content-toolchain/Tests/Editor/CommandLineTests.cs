@@ -8,7 +8,7 @@ namespace ContentToolchain.Tests
     internal sealed class CommandLineTests
     {
         // The fixtures have two saved profiles, Base and Dlc, in Assets/TestFixtures/Profiles.
-        [TestCase(new string[0], 2, null, TestName = "CommandLine_NoProfiles_UsesEveryProfile")]
+        [TestCase(new string[0], int.MaxValue, null, TestName = "CommandLine_NoProfiles_UsesEveryProfile")]
         [TestCase(new[] { "-contentProfiles", "base", "-warningsAsErrors" }, 1, null, TestName = "CommandLine_ProfileByName_IsPicked")]
         [TestCase(new[] { "-contentProfiles" }, -1, "needs a value", TestName = "CommandLine_ProfilesWithoutValue_IsRefused")]
         [TestCase(new[] { "-contentProfiles", "-quit" }, -1, "needs a value", TestName = "CommandLine_ProfilesFollowedByOption_IsRefused")]
@@ -25,7 +25,8 @@ namespace ContentToolchain.Tests
             Assert.That(read, Is.EqualTo(expectedProfiles >= 0));
             if (read)
             {
-                Assert.That(arguments.Profiles.Count, Is.EqualTo(expectedProfiles));
+                // int.MaxValue stands for every profile in the project, the samples' included.
+                Assert.That(arguments.Profiles.Count, Is.EqualTo(expectedProfiles == int.MaxValue ? ContentProfiles.FindAll().Count : expectedProfiles));
             }
         }
     }

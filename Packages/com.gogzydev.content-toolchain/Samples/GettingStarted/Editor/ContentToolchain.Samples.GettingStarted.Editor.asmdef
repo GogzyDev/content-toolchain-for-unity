@@ -1,0 +1,12 @@
+{
+    "name": "ContentToolchain.Samples.GettingStarted.Editor",
+    "rootNamespace": "ContentToolchain.Samples.GettingStarted",
+    "references": [
+        "ContentToolchain",
+        "ContentToolchain.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

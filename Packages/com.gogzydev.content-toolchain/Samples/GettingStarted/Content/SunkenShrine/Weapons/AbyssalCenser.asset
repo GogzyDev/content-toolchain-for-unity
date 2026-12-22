@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45aa2e8e82730b21a8f3a25da7e7dffe, type: 3}
+  m_Name: AbyssalCenser
+  m_EditorClassIdentifier: ContentToolchain.Samples.GettingStarted::ContentToolchain.Samples.GettingStarted.WeaponDefinition
+  m_DisplayName: Abyssal Censer
+  m_Description: A censer that burns under water, with a pale and patient flame.
+  m_Rarity: 3
+  m_Icon:
+    m_LoadableObjectId: {fileID: 21300000, loadable: 1, guid: c833d33b20e42aa218459f2d3f84ca8a, type: 3}
+  m_Id: abyssal-censer
+  m_DamageType: 3
+  m_Damage: 34
+  m_AttackRate: 0.8

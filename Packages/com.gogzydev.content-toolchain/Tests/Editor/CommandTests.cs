@@ -10,7 +10,8 @@ namespace ContentToolchain.Tests
     /// </summary>
     internal sealed class CommandTests
     {
-        [TestCase(null, ContentCommandRecords.ResolveFailure.None, "Base,Dlc")]
+        // The project's other profiles (the samples') may be listed too; null names every profile.
+        [TestCase(null, ContentCommandRecords.ResolveFailure.None, null)]
         [TestCase("dlc, Base,DLC", ContentCommandRecords.ResolveFailure.None, "Dlc,Base")]
         [TestCase("Base,Nope", ContentCommandRecords.ResolveFailure.NotFound, "'Nope'")]
         public void ResolveProfiles_NamesProfilesAsTheCommandLineDoes(string names, ContentCommandRecords.ResolveFailure expected, string found)
@@ -18,13 +19,13 @@ namespace ContentToolchain.Tests
             ContentCommandRecords.ResolveFailure failure = ContentCommandRecords.ResolveProfiles(names, out var profiles, out string problem);
 
             Assert.That(failure, Is.EqualTo(expected));
-            if (expected == ContentCommandRecords.ResolveFailure.None)
+            if (expected != ContentCommandRecords.ResolveFailure.None)
             {
-                Assert.That(string.Join(",", profiles.Select(p => p.name)), Is.EqualTo(found));
+                Assert.That(problem, Does.Contain(found).And.Contain("Profiles: ").And.Contain("Base, Dlc"));
             }
             else
             {
-                Assert.That(problem, Does.Contain(found).And.Contain("Profiles: Base, Dlc"));
+                Assert.That(profiles, Is.EqualTo(found == null ? ContentProfiles.FindAll() : found.Split(',').Select(ContentProfiles.Find)));
             }
         }
 
