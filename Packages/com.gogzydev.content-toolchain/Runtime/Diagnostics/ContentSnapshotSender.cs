@@ -1,4 +1,4 @@
-#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+#if DEBUG && !UNITY_EDITOR
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking.PlayerConnection;

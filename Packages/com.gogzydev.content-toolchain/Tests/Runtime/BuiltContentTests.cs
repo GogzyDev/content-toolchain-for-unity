@@ -83,7 +83,7 @@ namespace ContentToolchain.Tests
             }
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR || DEBUG
         // The Loaded Content window reads only this snapshot, in Play mode and from development players.
         [UnityTest]
         public IEnumerator Snapshot_ShowsWhatEachLoaderHolds_UntilItsDisposed()

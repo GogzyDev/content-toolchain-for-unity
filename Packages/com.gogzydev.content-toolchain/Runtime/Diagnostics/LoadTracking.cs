@@ -45,7 +45,7 @@ namespace ContentToolchain
         private static readonly List<Registration> s_Loaders = new List<Registration>();
         private static readonly Assembly k_Package = typeof(LoadTracking).Assembly;
 
-        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+        [Conditional("UNITY_EDITOR"), Conditional("DEBUG")]
         public static void Add(ITrackedLoader loader)
         {
             lock (s_Loaders)
@@ -62,7 +62,7 @@ namespace ContentToolchain
             }
         }
 
-        [Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]
+        [Conditional("UNITY_EDITOR"), Conditional("DEBUG")]
         public static void Remove(ITrackedLoader loader)
         {
             lock (s_Loaders)

@@ -48,7 +48,7 @@ namespace ContentToolchain
             }
         }
 
-        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEBUG")]
         private void Track<T>(Loadable<T> loadable) where T : Object
         {
             lock (m_Handed)

@@ -48,7 +48,7 @@ namespace ContentToolchain
             // Runs while the player starts, before the first scene's Awake. Only what startup needs is safe here: some
             // engine APIs (Time, for one) aren't available yet.
             ContentDirectories.Begin(MakePlan());
-#if DEVELOPMENT_BUILD
+#if DEBUG
             ContentSnapshotSender.Listen();
 #endif
         }
