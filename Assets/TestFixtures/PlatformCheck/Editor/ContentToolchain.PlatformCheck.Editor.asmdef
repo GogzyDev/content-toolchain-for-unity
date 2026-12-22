@@ -1,0 +1,12 @@
+{
+    "name": "ContentToolchain.PlatformCheck.Editor",
+    "rootNamespace": "ContentToolchain.PlatformCheck",
+    "references": [
+        "ContentToolchain",
+        "ContentToolchain.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

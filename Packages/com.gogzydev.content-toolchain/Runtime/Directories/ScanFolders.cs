@@ -27,7 +27,7 @@ namespace ContentToolchain
             string data = Application.dataPath;
             if (Application.platform == RuntimePlatform.OSXPlayer)
             {
-                // <Game>.app/Contents: the game folder holds the .app bundle. Not yet tested on macOS.
+                // <Game>.app/Contents: the game folder holds the .app bundle.
                 return Path.GetDirectoryName(Path.GetDirectoryName(data));
             }
 

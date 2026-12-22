@@ -1,0 +1,9 @@
+{
+    "name": "ContentToolchain.PlatformCheck",
+    "rootNamespace": "ContentToolchain.PlatformCheck",
+    "references": [
+        "ContentToolchain",
+        "ContentToolchain.TestFixtures"
+    ],
+    "autoReferenced": false
+}
