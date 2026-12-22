@@ -19,6 +19,11 @@
       "displayName": "Extending",
       "description": "Lanternfall Festivals: a custom discovery rule and content check, build metadata written while a profile builds, a Registering handler that skips festivals the player doesn't own, and an IndexedContentLoader that keeps only the last three lanterns loaded.",
       "path": "Samples~/Extending"
+    },
+    {
+      "displayName": "GitHub Actions Workflow",
+      "description": "Checks content on every pull request and builds a Linux player with its content on every push, with GameCI. Includes batchmode and Unity CLI notes.",
+      "path": "Samples~/GitHubActions"
     }
   ]
 }

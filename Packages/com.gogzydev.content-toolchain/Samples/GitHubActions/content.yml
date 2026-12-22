@@ -1,0 +1,103 @@
+# Checks your content on every pull request, and builds a Linux player with its content on every push to main, with
+# GameCI (https://game.ci). Copy this file to .github/workflows/ in your repository and add the Unity license secrets
+# GameCI needs (UNITY_EMAIL and UNITY_PASSWORD; UNITY_SERIAL too for a Pro license).
+#
+# As it stands, it builds the Getting Started sample: create its build profile first (Window > Content Toolchain >
+# Samples > Getting Started Build Profile) and commit it. For your own game, change the variables below.
+name: Content
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The build profile of the player, relative to the project. It chooses the platform and the linked content.
+  BUILD_PROFILE: Assets/Settings/Build Profiles/Lanternfall Linux.asset
+  # Where the player goes. GameCI passes these options unquoted, so keep spaces out of them.
+  PLAYER_PATH: build/Player/Lanternfall.x86_64
+  # Content built with the player that doesn't ship in it (Build mode), such as DLC to distribute separately: the
+  # profiles' output folders.
+  SEPARATE_CONTENT: Builds/Lanternfall/StandaloneLinux64/DLC
+
+jobs:
+  check:
+    name: Check content
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json') }}
+          restore-keys: Library-
+
+      # Runs every content check on every content profile. Errors fail the job; with -warningsAsErrors, warnings too.
+      # -contentProfiles <names> checks only some: profile or build names, separated by commas.
+      - name: Check
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildMethod: ContentToolchain.ContentBuildCommandLine.Check
+          customParameters: -warningsAsErrors
+          versioning: None
+          runAsHostUser: true
+
+  player:
+    name: Build the player
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/packages-lock.json') }}
+          restore-keys: Library-
+
+      # GameCI activates the build profile before scripts compile (-activeBuildProfile), so the content is built with
+      # the profile's scripting defines. The build method builds the linked content, then the player.
+      - name: Build
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: StandaloneLinux64
+          buildProfile: ${{ env.BUILD_PROFILE }}
+          buildMethod: ContentToolchain.ContentPlayerBuildCommandLine.Build
+          customParameters: -buildLocation ${{ env.PLAYER_PATH }}
+          versioning: None
+          runAsHostUser: true
+
+      # Unity's _BackUpThisFolder_ButDontShipItWithYourGame folder holds debugging files, not part of the player.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: player
+          path: |
+            build/Player
+            !build/Player/*_BackUpThisFolder_ButDontShipItWithYourGame
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: separate-content
+          path: ${{ env.SEPARATE_CONTENT }}
+          if-no-files-found: ignore
