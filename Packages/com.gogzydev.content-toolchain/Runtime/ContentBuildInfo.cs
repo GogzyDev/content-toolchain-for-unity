@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace ContentToolchain
@@ -29,9 +31,30 @@ namespace ContentToolchain
         [SerializeField] private string m_BuiltAt;
         [SerializeField] private string m_LayoutHash;
         [SerializeField] private string[] m_ScriptingDefines = System.Array.Empty<string>();
+        [SerializeField] private List<MetadataEntry> m_Metadata = new List<MetadataEntry>();
 
-        internal ContentBuildInfo(string buildName, string buildTarget, string unityVersion, string packageVersion, bool writeTypeTrees, string compression, string profileGuid, DateTime builtAt, string layoutHash, string[] scriptingDefines)
+        // JsonUtility can't write dictionaries.
+        [Serializable]
+        private struct MetadataEntry
         {
+            public string key;
+            public string value;
+        }
+
+        [NonSerialized] private Dictionary<string, string> m_MetadataLookup;
+
+        internal ContentBuildInfo(string buildName, string buildTarget, string unityVersion, string packageVersion, bool writeTypeTrees, string compression, string profileGuid, DateTime builtAt, string layoutHash, string[] scriptingDefines, IReadOnlyDictionary<string, string> metadata = null)
+        {
+            if (metadata != null)
+            {
+                foreach (KeyValuePair<string, string> pair in metadata)
+                {
+                    m_Metadata.Add(new MetadataEntry { key = pair.Key, value = pair.Value });
+                }
+
+                m_Metadata.Sort((a, b) => string.CompareOrdinal(a.key, b.key));
+            }
+
             m_LayoutHash = layoutHash;
             m_ScriptingDefines = scriptingDefines ?? System.Array.Empty<string>();
             m_BuildName = buildName;
@@ -41,7 +64,7 @@ namespace ContentToolchain
             m_WriteTypeTrees = writeTypeTrees;
             m_Compression = compression;
             m_ProfileGuid = profileGuid;
-            m_BuiltAt = builtAt.ToUniversalTime().ToString("o");
+            m_BuiltAt = builtAt.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture);
         }
 
         /// <summary>The layout of the build info file itself.</summary>
@@ -80,8 +103,32 @@ namespace ContentToolchain
         /// <summary>The GUID of the content profile it was built from.</summary>
         public string ProfileGuid => m_ProfileGuid;
 
-        /// <summary>When it was built, in UTC, as ISO 8601.</summary>
-        public string BuiltAt => m_BuiltAt;
+        /// <summary>When it was built, in UTC; <see cref="DateTime.MinValue"/> when the file doesn't say.</summary>
+        public DateTime BuiltAt => DateTime.TryParse(m_BuiltAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime builtAt) ? builtAt : DateTime.MinValue;
+
+        /// <summary>
+        /// The key/value strings the project's <c>ContentBuildEvents.ProfileBuilding</c> handlers added when it was built:
+        /// a DLC's display name, the game version it needs, a mod's author. Empty when none were added.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Metadata
+        {
+            get
+            {
+                if (m_MetadataLookup == null)
+                {
+                    m_MetadataLookup = new Dictionary<string, string>();
+                    foreach (MetadataEntry entry in m_Metadata ?? new List<MetadataEntry>())
+                    {
+                        if (!string.IsNullOrEmpty(entry.key))
+                        {
+                            m_MetadataLookup[entry.key] = entry.value ?? string.Empty;
+                        }
+                    }
+                }
+
+                return m_MetadataLookup;
+            }
+        }
 
         internal string ToJson()
         {

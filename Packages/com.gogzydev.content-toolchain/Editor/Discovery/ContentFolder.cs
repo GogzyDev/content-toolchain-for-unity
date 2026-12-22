@@ -10,6 +10,7 @@ namespace ContentToolchain
     {
         [SerializeField] private DefaultAsset m_Folder;
 
+        /// <summary>A folder reference for <see cref="FoldersRule"/>; <paramref name="folder"/> is a project folder asset.</summary>
         public ContentFolder(DefaultAsset folder)
         {
             m_Folder = folder;

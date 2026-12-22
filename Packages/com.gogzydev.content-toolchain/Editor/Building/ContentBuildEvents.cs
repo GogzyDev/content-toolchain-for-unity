@@ -11,12 +11,14 @@ namespace ContentToolchain
     /// </summary>
     /// <example><code>
     /// [OnCodeLoaded]
-    /// static void Hook() => ContentBuildEvents.CollectingRoots += args =>
+    /// static void Hook() => ContentBuildEvents.ProfileBuilding += args =>
     /// {
     ///     if (args.Profile.BuildName == "Base")
     ///     {
     ///         args.Roots.RemoveAll(path => path.Contains("/WorkInProgress/"));
     ///     }
+    ///
+    ///     args.Metadata["gameVersion"] = Application.version;
     /// };
     /// </code></example>
     public static class ContentBuildEvents
@@ -31,14 +33,14 @@ namespace ContentToolchain
         /// Raised for each profile after its rules found its roots and before duplicates are predicted, so a handler can add
         /// or remove roots. The build checks what's left: every root must be a main asset of a ScriptableObject type.
         /// </summary>
-        public static event Action<CollectingRootsEventArgs> CollectingRoots;
+        public static event Action<ProfileBuildingEventArgs> ProfileBuilding;
 
         /// <summary>Raised when a build ends, whether it succeeded or not.</summary>
         public static event Action<ContentBuildResult> BuildFinished;
 
         internal static void RaiseBuildStarting(BuildStartingEventArgs args) => Raise(BuildStarting, args, nameof(BuildStarting));
 
-        internal static void RaiseCollectingRoots(CollectingRootsEventArgs args) => Raise(CollectingRoots, args, nameof(CollectingRoots));
+        internal static void RaiseProfileBuilding(ProfileBuildingEventArgs args) => Raise(ProfileBuilding, args, nameof(ProfileBuilding));
 
         internal static void RaiseBuildFinished(ContentBuildResult result) => Raise(BuildFinished, result, nameof(BuildFinished));
 
@@ -88,10 +90,13 @@ namespace ContentToolchain
         }
     }
 
-    /// <summary>One profile's roots, which a handler may change before the profile is built.</summary>
-    public sealed class CollectingRootsEventArgs
+    /// <summary>
+    /// One profile about to be built: its roots, which a handler may change, metadata to record in the build, and a way
+    /// to stop the build because of this profile.
+    /// </summary>
+    public sealed class ProfileBuildingEventArgs
     {
-        internal CollectingRootsEventArgs(ContentProfile profile, BuildTarget target, List<string> roots)
+        internal ProfileBuildingEventArgs(ContentProfile profile, BuildTarget target, List<string> roots)
         {
             Profile = profile;
             BuildTarget = target;
@@ -106,5 +111,23 @@ namespace ContentToolchain
 
         /// <summary>The asset paths of the roots, in build order. Add or remove paths to change what's built.</summary>
         public List<string> Roots { get; }
+
+        /// <summary>
+        /// Key/value strings saved with the build (in its build info), which a game reads at runtime from
+        /// <see cref="ContentBuildInfo.Metadata"/>: a DLC's display name, the game version it needs, a mod's author.
+        /// </summary>
+        public Dictionary<string, string> Metadata { get; } = new Dictionary<string, string>();
+
+        /// <summary>Why a handler stopped the build, or null.</summary>
+        public string FailureMessage { get; private set; }
+
+        /// <summary>
+        /// Stops the build before anything is built, because of this profile; <paramref name="message"/> says why and is
+        /// reported as an error for the profile.
+        /// </summary>
+        public void Fail(string message)
+        {
+            FailureMessage ??= string.IsNullOrWhiteSpace(message) ? "A ProfileBuilding handler stopped the build." : message;
+        }
     }
 }

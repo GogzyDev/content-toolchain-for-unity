@@ -57,14 +57,14 @@ namespace ContentToolchain.Tests
                 Assets = { k_Content + "/Base/Item_A.asset" },
             });
 
-            ContentBuildEvents.CollectingRoots += DropItemB;
+            ContentBuildEvents.ProfileBuilding += DropItemB;
             try
             {
                 m_Result = ContentBuilder.Build(new[] { m_Base, m_Dlc });
             }
             finally
             {
-                ContentBuildEvents.CollectingRoots -= DropItemB;
+                ContentBuildEvents.ProfileBuilding -= DropItemB;
             }
         }
 
@@ -82,13 +82,15 @@ namespace ContentToolchain.Tests
         }
 
         // Predicts here because the generated index roots exist only while the build runs.
-        private void DropItemB(CollectingRootsEventArgs args)
+        private void DropItemB(ProfileBuildingEventArgs args)
         {
             if (args.Profile == m_Base)
             {
                 m_RootsSeenByHandler = args.Roots.ToList();
                 args.Roots.Remove(k_Content + "/Base/Item_B.asset");
             }
+
+            args.Metadata["edition"] = args.Profile.BuildName + " edition";
 
             m_Predicted[args.Profile.BuildName] = DependencyPrediction.Predict(args.Roots, args.BuildTarget, null);
         }
@@ -113,6 +115,7 @@ namespace ContentToolchain.Tests
             Assert.That(info.BuildName, Is.EqualTo("Base"));
             Assert.That(info.BuildTarget, Is.EqualTo(EditorUserBuildSettings.activeBuildTarget.ToString()));
             Assert.That(info.WriteTypeTrees, Is.True);
+            Assert.That(info.Metadata["edition"], Is.EqualTo("Base edition"), "metadata from a ProfileBuilding handler is saved");
 
             // The Loadable portrait ships as its own object; the icon is in both directories.
             Assert.That(built.Assets, Has.Member(k_Portrait).And.Member(k_Icon));
@@ -154,14 +157,24 @@ namespace ContentToolchain.Tests
             }
         }
 
-        [Test]
-        public void BuildStartingHandler_CanStopTheBuild()
+        [TestCase(true, TestName = "BuildStartingHandler_CanStopTheBuild")]
+        [TestCase(false, TestName = "ProfileBuildingHandler_CanStopTheBuild")]
+        public void Handler_CanStopTheBuild(bool beforeStarting)
         {
-            void Stop(BuildStartingEventArgs args) => args.Fail("stopped by the test");
-            ContentBuildEvents.BuildStarting += Stop;
+            void StopAll(BuildStartingEventArgs args) => args.Fail("stopped by the test");
+            void StopProfile(ProfileBuildingEventArgs args) => args.Fail("stopped by the test");
+            if (beforeStarting)
+            {
+                ContentBuildEvents.BuildStarting += StopAll;
+            }
+            else
+            {
+                ContentBuildEvents.ProfileBuilding += StopProfile;
+            }
+
             try
             {
-                LogAssert.Expect(LogType.Error, "stopped by the test");
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("stopped by the test"));
                 LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Nothing was built"));
                 ContentBuildResult result = ContentBuilder.Build(m_Dlc);
 
@@ -170,7 +183,8 @@ namespace ContentToolchain.Tests
             }
             finally
             {
-                ContentBuildEvents.BuildStarting -= Stop;
+                ContentBuildEvents.BuildStarting -= StopAll;
+                ContentBuildEvents.ProfileBuilding -= StopProfile;
             }
         }
 

@@ -43,8 +43,10 @@ namespace ContentToolchain
         {
         }
 
+        /// <inheritdoc/>
         public override Type ValueType => typeof(T);
 
+        /// <inheritdoc/>
         public override int Count => m_Values.Count;
 
         /// <summary>The value of <paramref name="entry"/>.</summary>

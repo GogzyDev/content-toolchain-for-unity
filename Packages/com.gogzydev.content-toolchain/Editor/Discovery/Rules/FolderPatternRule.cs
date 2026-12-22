@@ -14,11 +14,13 @@ namespace ContentToolchain
         [Tooltip("A folder path pattern: ** is any number of folders, * any part of a folder name, ? one character. Examples: **/Content, Assets/Game/*/Data. Assets in matching folders and their subfolders are found.")]
         [SerializeField] private string m_Pattern = "**/Content";
 
+        /// <inheritdoc/>
         public override string Description => "Assets of the content types in folders whose path matches a pattern.";
 
         /// <summary>The folder path pattern.</summary>
         public string Pattern => m_Pattern;
 
+        /// <inheritdoc/>
         public override void Discover(DiscoveryContext context)
         {
             Regex regex = FolderGlob.ToRegex(m_Pattern);

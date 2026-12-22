@@ -24,6 +24,7 @@ namespace ContentToolchain
             Profile = profile;
         }
 
+        /// <summary>Whether it stops a build (an error) or only informs (a warning).</summary>
         public CheckSeverity Severity { get; }
 
         /// <summary>What's wrong and how to fix it, without the profile's name (see <see cref="ToString"/>).</summary>

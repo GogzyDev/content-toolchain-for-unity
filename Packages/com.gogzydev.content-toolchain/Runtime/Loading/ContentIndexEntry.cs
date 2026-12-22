@@ -29,6 +29,7 @@ namespace ContentToolchain
             return Index.GetColumn<TValue>(column)[Entry];
         }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return $"{Index.name}[{Entry}]";

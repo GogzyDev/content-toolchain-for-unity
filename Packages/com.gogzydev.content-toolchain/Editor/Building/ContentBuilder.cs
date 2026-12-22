@@ -48,8 +48,9 @@ namespace ContentToolchain
         /// <summary>
         /// Builds <paramref name="profiles"/> for the active build target, with the scripts compiled for the active build
         /// profile, so the content matches the players built from it. To build for another target or profile, activate it
-        /// first and wait for the scripts to compile (<c>ContentPlayerBuild.SwitchAndBuildContent</c> does both). Nothing is built when a check finds an error or a
-        /// <see cref="ContentBuildEvents.BuildStarting"/> handler stops the build. Problems are logged and in the result.
+        /// first and wait for the scripts to compile, or use the build profile's Build Content button, which does both.
+        /// Nothing is built when a check finds an error, or a <see cref="ContentBuildEvents.BuildStarting"/> or
+        /// <see cref="ContentBuildEvents.ProfileBuilding"/> handler stops the build. Problems are logged and in the result.
         /// </summary>
         public static ContentBuildResult Build(IReadOnlyList<ContentProfile> profiles, ContentBuildOptions options = null)
         {
@@ -141,18 +142,20 @@ namespace ContentToolchain
                 }
 
                 var roots = new Dictionary<ContentProfile, List<string>>();
+                var metadata = new Dictionary<ContentProfile, Dictionary<string, string>>();
                 foreach (DiscoveryResult discovery in report.Discoveries)
                 {
-                    List<string> profileRoots = CollectRoots(discovery, indexes[discovery.Profile], target, result);
+                    List<string> profileRoots = CollectRoots(discovery, indexes[discovery.Profile], target, result, out Dictionary<string, string> profileMetadata);
                     if (profileRoots == null)
                     {
                         return;
                     }
 
                     roots[discovery.Profile] = profileRoots;
+                    metadata[discovery.Profile] = profileMetadata;
                 }
 
-                BuildAll(profiles, roots, options, target, result);
+                BuildAll(profiles, roots, metadata, options, target, result);
             }
             finally
             {
@@ -193,7 +196,7 @@ namespace ContentToolchain
             return byProfile;
         }
 
-        private static void BuildAll(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, ContentBuildOptions options, BuildTarget target, ContentBuildResult result)
+        private static void BuildAll(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, Dictionary<ContentProfile, Dictionary<string, string>> metadata, ContentBuildOptions options, BuildTarget target, ContentBuildResult result)
         {
             HashSet<string> shippedWith = ShippedWith(profiles, options);
             if (options.PredictDuplicates)
@@ -202,7 +205,7 @@ namespace ContentToolchain
             }
 
             // Unity's build unloads assets, profiles included, so building works from copies of their settings.
-            List<Snapshot> snapshots = profiles.Select(p => new Snapshot(p, roots[p], target)).ToList();
+            List<Snapshot> snapshots = profiles.Select(p => new Snapshot(p, roots[p], metadata[p], target)).ToList();
             var built = new List<ProfileBuildResult>();
             foreach (Snapshot snapshot in snapshots)
             {
@@ -217,11 +220,25 @@ namespace ContentToolchain
             Report(result, result.Duplicates, "ship", exact: true);
         }
 
-        private static List<string> CollectRoots(DiscoveryResult discovery, List<string> indexes, BuildTarget target, ContentBuildResult result)
+        private static List<string> CollectRoots(DiscoveryResult discovery, List<string> indexes, BuildTarget target, ContentBuildResult result, out Dictionary<string, string> metadata)
         {
             ContentProfile profile = discovery.Profile;
             List<string> roots = discovery.Assets.Where(a => a.ContentType.Mode == ContentTypeMode.Root).Select(a => a.Path).Concat(indexes).ToList();
-            ContentBuildEvents.RaiseCollectingRoots(new CollectingRootsEventArgs(profile, target, roots));
+            var args = new ProfileBuildingEventArgs(profile, target, roots);
+            ContentBuildEvents.RaiseProfileBuilding(args);
+            metadata = args.Metadata;
+            if (args.FailureMessage != null)
+            {
+                result.Problem(CheckSeverity.Error, $"wasn't built: {args.FailureMessage}", profile);
+                return null;
+            }
+
+            string badKey = metadata.Keys.FirstOrDefault(string.IsNullOrEmpty);
+            if (badKey != null || metadata.Values.Any(v => v == null))
+            {
+                result.Problem(CheckSeverity.Error, "a ProfileBuilding handler added metadata with an empty key or a null value. Give every entry a key and a value (an empty string is fine).", profile);
+                return null;
+            }
 
             var problems = new List<string>();
             foreach (string path in roots.Distinct())
@@ -239,7 +256,7 @@ namespace ContentToolchain
 
             if (problems.Count > 0)
             {
-                result.Problem(CheckSeverity.Error, $"a CollectingRoots handler left roots that can't be built ({string.Join("; ", problems)}). Only main assets of ScriptableObject types can be roots.", profile);
+                result.Problem(CheckSeverity.Error, $"a ProfileBuilding handler left roots that can't be built ({string.Join("; ", problems)}). Only main assets of ScriptableObject types can be roots.", profile);
                 return null;
             }
 
@@ -482,7 +499,7 @@ namespace ContentToolchain
         private static void WriteBuildInfo(Snapshot profile, BuildTarget target, string folder)
         {
             string packageVersion = PackageInfo.FindForAssembly(typeof(ContentBuilder).Assembly)?.version ?? "unknown";
-            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow, ContentLayoutHash.Compute(), ScriptingDefines.Compiled);
+            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow, ContentLayoutHash.Compute(), ScriptingDefines.Compiled, profile.Metadata);
             File.WriteAllText(Path.Combine(folder, ContentBuildInfo.FILE_NAME), info.ToJson());
         }
 
@@ -544,8 +561,9 @@ namespace ContentToolchain
         /// <summary>The settings of one profile that building needs, read before Unity's build unloads the profile.</summary>
         private sealed class Snapshot
         {
-            public Snapshot(ContentProfile profile, List<string> roots, BuildTarget target)
+            public Snapshot(ContentProfile profile, List<string> roots, Dictionary<string, string> metadata, BuildTarget target)
             {
+                Metadata = metadata;
                 Name = profile.name;
                 Guid = GuidOf(profile);
                 BuildName = profile.BuildName;
@@ -571,6 +589,8 @@ namespace ContentToolchain
             public bool WriteTypeTrees { get; }
 
             public List<string> Roots { get; }
+
+            public Dictionary<string, string> Metadata { get; }
         }
     }
 }

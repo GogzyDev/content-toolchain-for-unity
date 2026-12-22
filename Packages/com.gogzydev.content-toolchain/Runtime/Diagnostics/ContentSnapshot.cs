@@ -120,7 +120,7 @@ namespace ContentToolchain
                     path = directory.Path,
                     buildTarget = directory.Info.BuildTarget,
                     unityVersion = directory.Info.UnityVersion,
-                    builtAt = directory.Info.BuiltAt,
+                    builtAt = directory.Info.BuiltAt.ToString("u", System.Globalization.CultureInfo.InvariantCulture),
                 };
                 var roots = new HashSet<EntityId>();
                 foreach (Object root in ContentLoadManager.GetRootAssets(directory.Handle))

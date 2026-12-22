@@ -15,7 +15,7 @@ namespace ContentToolchain
     /// </summary>
     /// <remarks>
     /// In editor Play mode with project content (the default, see Preferences &gt; Content Toolchain) nothing is
-    /// registered: content comes straight from the project, startup is ready at once and <see cref="Register"/> is
+    /// registered: content comes straight from the project, startup is ready at once and <see cref="Register(string)"/> is
     /// ignored. Main thread only.
     /// </remarks>
     public static class ContentDirectories
@@ -29,6 +29,13 @@ namespace ContentToolchain
         private static float s_Progress;
         private static bool s_ProjectContent;
         private static bool s_ToldAboutProjectContent;
+
+        /// <summary>
+        /// Raised before a directory is registered, once it's known to be a compatible content build, so the game can skip
+        /// it: a mod the player turned off, a DLC they don't own, content built for another game version (see
+        /// <see cref="ContentBuildInfo.Metadata"/>). Raised for startup's directories and the game's own registrations.
+        /// </summary>
+        public static event Action<DirectoryRegisteringEventArgs> Registering;
 
         /// <summary>Raised after a directory is registered.</summary>
         public static event Action<ContentDirectory> Added;
@@ -91,11 +98,12 @@ namespace ContentToolchain
         /// <summary>
         /// Registers the content directory in <paramref name="path"/>, a folder a content build wrote. Throws
         /// <see cref="ContentDirectoryException"/> when it isn't a content build, was built for another player, or its
-        /// build name is already registered. Returns null, and registers nothing, in editor Play mode with project content.
+        /// build name is already registered. Returns null, and registers nothing, when a <see cref="Registering"/> handler
+        /// skipped it, and in editor Play mode with project content.
         /// </summary>
         public static ContentDirectory Register(string path)
         {
-            return Register(path, ContentDirectorySource.Runtime);
+            return Register(path, ContentDirectorySource.Runtime, null, out _);
         }
 
         /// <summary>
@@ -142,8 +150,9 @@ namespace ContentToolchain
             return null;
         }
 
-        internal static ContentDirectory Register(string path, ContentDirectorySource source, ContentBuildInfo info = null)
+        internal static ContentDirectory Register(string path, ContentDirectorySource source, ContentBuildInfo info, out string skipped)
         {
+            skipped = null;
             if (s_ProjectContent)
             {
                 if (!s_ToldAboutProjectContent)
@@ -177,6 +186,12 @@ namespace ContentToolchain
             if (taken != null)
             {
                 throw new ContentDirectoryException(path, $"a directory named '{info.BuildName}' is already registered, from '{taken.Path}'. Build names must be unique; unregister the other one first, or give one profile another build name.");
+            }
+
+            skipped = RaiseRegistering(new DirectoryRegisteringEventArgs(fullPath, info, source));
+            if (skipped != null)
+            {
+                return null;
             }
 
             ContentDirectoryHandle handle;
@@ -222,11 +237,12 @@ namespace ContentToolchain
             {
                 try
                 {
-                    results.Add(new ContentRegistration(candidate, Register(candidate, source), null));
+                    ContentDirectory directory = Register(candidate, source, null, out string skipped);
+                    results.Add(new ContentRegistration(candidate, directory, null, skipped));
                 }
                 catch (ContentDirectoryException e)
                 {
-                    results.Add(new ContentRegistration(candidate, null, e.Message));
+                    results.Add(new ContentRegistration(candidate, null, e.Message, null));
                 }
             }
 
@@ -287,7 +303,11 @@ namespace ContentToolchain
             {
                 try
                 {
-                    Register(shipped.Path, ContentDirectorySource.Shipped, shipped.Info);
+                    Register(shipped.Path, ContentDirectorySource.Shipped, shipped.Info, out string skipped);
+                    if (skipped != null)
+                    {
+                        Debug.Log($"Content Toolchain: the shipped content directory '{shipped.Path}' was skipped: {skipped}");
+                    }
                 }
                 catch (ContentDirectoryException e)
                 {
@@ -302,7 +322,11 @@ namespace ContentToolchain
             {
                 foreach (ContentRegistration registration in RegisterAll(folder, ContentDirectorySource.Scanned))
                 {
-                    if (!registration.Succeeded)
+                    if (registration.SkipReason != null)
+                    {
+                        Debug.Log($"Content Toolchain: the content directory '{registration.Path}' was skipped: {registration.SkipReason}");
+                    }
+                    else if (!registration.Succeeded)
                     {
                         Debug.LogWarning(registration.Error + " It was skipped.");
                     }
@@ -312,6 +336,29 @@ namespace ContentToolchain
             }
 
             s_Ready = true;
+        }
+
+        // The first handler's reason to skip, or null; a handler that throws is logged and the others still run.
+        private static string RaiseRegistering(DirectoryRegisteringEventArgs args)
+        {
+            if (Registering == null)
+            {
+                return null;
+            }
+
+            foreach (Action<DirectoryRegisteringEventArgs> handler in Registering.GetInvocationList())
+            {
+                try
+                {
+                    handler(args);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(new Exception($"Content Toolchain: a Registering handler ({handler.Method.DeclaringType}.{handler.Method.Name}) failed.", exception));
+                }
+            }
+
+            return args.SkipReason;
         }
 
         private static ContentBuildInfo ReadInfo(string path)

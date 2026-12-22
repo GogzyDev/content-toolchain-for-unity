@@ -44,6 +44,7 @@ namespace ContentToolchain
         /// <summary>Unity's handle, for <c>ContentLoadManager</c> calls of your own.</summary>
         public ContentDirectoryHandle Handle { get; }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             return $"{BuildName} ({Source}, {Path})";

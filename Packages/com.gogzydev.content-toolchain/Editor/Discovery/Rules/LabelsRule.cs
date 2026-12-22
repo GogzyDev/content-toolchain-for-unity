@@ -13,7 +13,10 @@ namespace ContentToolchain
         /// <summary>Whether an asset needs any of the labels or all of them.</summary>
         public enum Match
         {
+            /// <summary>The asset has at least one of the labels.</summary>
             Any = 0,
+
+            /// <summary>The asset has every label.</summary>
             All = 1,
         }
 
@@ -23,6 +26,7 @@ namespace ContentToolchain
         [Tooltip("Any: an asset with at least one of the labels. All: only assets with every label.")]
         [SerializeField] private Match m_Match = Match.Any;
 
+        /// <inheritdoc/>
         public override string Description => "Assets of the content types with asset labels.";
 
         /// <summary>The labels.</summary>
@@ -31,6 +35,7 @@ namespace ContentToolchain
         /// <summary>Whether an asset needs any of the labels or all of them.</summary>
         public Match LabelMatch => m_Match;
 
+        /// <inheritdoc/>
         public override void Discover(DiscoveryContext context)
         {
             List<string> labels = m_Labels.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

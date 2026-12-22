@@ -30,7 +30,7 @@ namespace ContentToolchain
         /// wrapped; then build with <see cref="BuildPlayer"/> or the menu, or call <see cref="BuildContentFor"/> from your
         /// own handler.
         /// </summary>
-        public static bool HandlesBuildButton => BuildButtonHandler.IsInstalled;
+        internal static bool HandlesBuildButton => BuildButtonHandler.IsInstalled;
 
         /// <summary>
         /// Builds the content <paramref name="profile"/> links with a Build mode, checked together with everything it
@@ -104,7 +104,7 @@ namespace ContentToolchain
         /// activated first (after asking, in the editor), and the content builds once its scripts have compiled, which
         /// can take a domain reload. The previously active profile stays switched away from, as with Unity's own switch.
         /// </summary>
-        public static void SwitchAndBuildContent(BuildProfile profile)
+        internal static void SwitchAndBuildContent(BuildProfile profile)
         {
             if (profile == null)
             {

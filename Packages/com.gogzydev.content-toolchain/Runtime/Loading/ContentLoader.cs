@@ -18,6 +18,7 @@ namespace ContentToolchain
         // What Load handed out, to report in the Loaded Content window; callers release it themselves.
         private readonly List<Func<Object>> m_Handed = new List<Func<Object>>();
 
+        /// <summary>A loader that takes content from wherever it is now: the registered directories, or the project in editor Play mode with project content.</summary>
         public ContentLoader()
             : this(null)
         {
@@ -58,6 +59,7 @@ namespace ContentToolchain
             LoadTracking.Add(this);
         }
 
+        /// <inheritdoc/>
         public virtual IReadOnlyList<T> GetRootAssets<T>() where T : Object
         {
             var roots = new List<T>();
@@ -65,6 +67,7 @@ namespace ContentToolchain
             return roots;
         }
 
+        /// <inheritdoc/>
         public virtual IReadOnlyList<ContentIndex> GetIndexes(Type contentType)
         {
             var indexes = new List<ContentIndex>();
@@ -72,6 +75,7 @@ namespace ContentToolchain
             return indexes;
         }
 
+        /// <inheritdoc/>
         public virtual Loadable<T> Load<T>(LoadableObjectId id) where T : Object
         {
             EnsureReady(Backend);
@@ -87,6 +91,7 @@ namespace ContentToolchain
             return loadable;
         }
 
+        /// <inheritdoc/>
         public virtual async Awaitable<Loadable<T>> LoadAsync<T>(LoadableObjectId id) where T : Object
         {
             if (!Backend.IsReady)

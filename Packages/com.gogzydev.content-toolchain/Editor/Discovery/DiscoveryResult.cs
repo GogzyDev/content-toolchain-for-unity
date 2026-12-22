@@ -70,6 +70,7 @@ namespace ContentToolchain
         /// <summary>The rule, or null for a rule entry whose class is missing.</summary>
         public DiscoveryRule Rule { get; }
 
+        /// <summary>Whether it stops a build (an error) or only informs (a warning).</summary>
         public CheckSeverity Severity { get; }
 
         /// <summary>The message, starting with the rule's name.</summary>

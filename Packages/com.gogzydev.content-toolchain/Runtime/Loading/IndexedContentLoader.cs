@@ -11,7 +11,8 @@ namespace ContentToolchain
     /// registered directory, without loading assets it doesn't return. The indexes are merged in registration order: when
     /// two directories have the same key, the later one wins (a DLC or mod overriding base content) and a warning names
     /// both. Loaded assets stay cached until released, or until their directory goes. Dispose it when it's no longer
-    /// needed; that releases everything it loaded.
+    /// needed; that releases everything it loaded. Override the entry overloads of Load, LoadAsync and Release to add
+    /// caching, logging or checks; the key overloads go through them.
     /// </summary>
     /// <typeparam name="T">The Indexed content type; indexes of derived types are included.</typeparam>
     /// <example><code>
@@ -34,6 +35,7 @@ namespace ContentToolchain
         private IContentBackend m_Subscribed;
         private bool m_Dirty = true;
 
+        /// <summary>A loader of <typeparamref name="T"/> by key, from wherever content is now; it follows directories as they come and go.</summary>
         public IndexedContentLoader()
             : this(null)
         {
@@ -116,7 +118,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Loads <paramref name="entry"/>'s asset, blocking; a second load returns the cached one.</summary>
-        public T Load(ContentIndexEntry entry)
+        public virtual T Load(ContentIndexEntry entry)
         {
             ContentLoader.EnsureReady(Backend);
             if (m_Loaded.TryGetValue(entry.Id, out Loadable<T> cached))
@@ -129,7 +131,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Loads <paramref name="entry"/>'s asset without blocking; a second load returns the cached one.</summary>
-        public async Awaitable<T> LoadAsync(ContentIndexEntry entry)
+        public virtual async Awaitable<T> LoadAsync(ContentIndexEntry entry)
         {
             if (!Backend.IsReady)
             {
@@ -154,7 +156,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Releases <paramref name="entry"/>'s asset if this loader loaded it.</summary>
-        public void Release(ContentIndexEntry entry)
+        public virtual void Release(ContentIndexEntry entry)
         {
             if (m_Loaded.Remove(entry.Id, out Loadable<T> loadable))
             {
@@ -211,6 +213,7 @@ namespace ContentToolchain
             return found;
         }
 
+        /// <summary>Releases everything this loader loaded and stops following directory changes.</summary>
         public void Dispose()
         {
             ReleaseAll();

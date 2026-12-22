@@ -119,24 +119,15 @@ namespace ContentToolchain
 
             foreach (string name in names.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0))
             {
-                List<ContentProfile> matches = all.Where(p => string.Equals(p.name, name, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (matches.Count == 0)
+                if (!ContentProfiles.TryResolve(name, all, out ContentProfile match, out string problem))
                 {
-                    matches = all.Where(p => string.Equals(p.BuildName, name, StringComparison.OrdinalIgnoreCase)).ToList();
-                }
-
-                if (matches.Count != 1)
-                {
-                    string known = all.Count == 0 ? "The project has no content profiles." : $"Profiles: {string.Join(", ", all.Select(p => p.name))}.";
-                    Debug.LogError(matches.Count == 0
-                        ? $"Content Toolchain: no content profile is named '{name}'. {known}"
-                        : $"Content Toolchain: '{name}' names {matches.Count} content profiles; use their asset names: {string.Join(", ", matches.Select(p => AssetDatabase.GetAssetPath(p)))}.");
+                    Debug.LogError(problem);
                     return false;
                 }
 
-                if (!arguments.Profiles.Contains(matches[0]))
+                if (!arguments.Profiles.Contains(match))
                 {
-                    arguments.Profiles.Add(matches[0]);
+                    arguments.Profiles.Add(match);
                 }
             }
 

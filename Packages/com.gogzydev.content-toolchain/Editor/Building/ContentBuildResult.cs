@@ -88,6 +88,7 @@ namespace ContentToolchain
             m_PulledInBy.Add(pulledInBy ?? string.Empty);
         }
 
+        /// <inheritdoc/>
         public override string ToString()
         {
             IEnumerable<string> places = m_BuildNames.Select((name, i) => string.IsNullOrEmpty(m_PulledInBy[i]) ? $"'{name}'" : $"'{name}' (through {Path.GetFileName(m_PulledInBy[i])})");
@@ -142,7 +143,7 @@ namespace ContentToolchain
         /// <summary>One line on the outcome; for a failure, why.</summary>
         public string Message => m_Message;
 
-        /// <summary>The root assets it was built from, after the <see cref="ContentBuildEvents.CollectingRoots"/> handlers.</summary>
+        /// <summary>The root assets it was built from, after the <see cref="ContentBuildEvents.ProfileBuilding"/> handlers.</summary>
         public IReadOnlyList<string> Roots => m_Roots;
 
         /// <summary>Every project and package asset in the directory, from Unity's build report.</summary>

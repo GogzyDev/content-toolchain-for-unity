@@ -15,6 +15,7 @@ namespace ContentToolchain
         [Tooltip("Search the folders' subfolders too.")]
         [SerializeField] private bool m_IncludeSubfolders = true;
 
+        /// <inheritdoc/>
         public override string Description => "Assets of the content types in chosen folders.";
 
         /// <summary>The folders searched.</summary>
@@ -23,6 +24,7 @@ namespace ContentToolchain
         /// <summary>Whether subfolders are searched too.</summary>
         public bool IncludeSubfolders => m_IncludeSubfolders;
 
+        /// <inheritdoc/>
         public override void Discover(DiscoveryContext context)
         {
             List<string> folders = ValidFolders(context);

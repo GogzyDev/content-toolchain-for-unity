@@ -12,11 +12,13 @@ namespace ContentToolchain
         [Tooltip("Assets of the content types. Only main assets can be content, not sub-assets.")]
         [SerializeField] private List<ScriptableObject> m_Assets = new List<ScriptableObject>();
 
+        /// <inheritdoc/>
         public override string Description => "Hand-picked assets.";
 
         /// <summary>The listed assets.</summary>
         public IReadOnlyList<ScriptableObject> Assets => m_Assets;
 
+        /// <inheritdoc/>
         public override void Discover(DiscoveryContext context)
         {
             if (m_Assets.Count == 0)

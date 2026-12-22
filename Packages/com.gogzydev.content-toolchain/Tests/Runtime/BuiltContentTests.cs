@@ -111,6 +111,38 @@ namespace ContentToolchain.Tests
         }
 #endif
 
+        // FixtureBuildMetadata, in the editor tests, stamps the fixture builds with their build names.
+        [Test]
+        public void RegisteringHandler_CanSkipADirectory_ByItsMetadata()
+        {
+            Assert.That(ContentDirectories.Find("Base").Info.Metadata["fixture"], Is.EqualTo("Base"), "a shipped directory keeps its metadata");
+            ContentDirectory dlc = ContentDirectories.Find("Dlc");
+            string dlcPath = dlc.Path;
+            ContentDirectories.Unregister(dlc);
+            void SkipDlc(DirectoryRegisteringEventArgs args)
+            {
+                if (args.Info.Metadata.TryGetValue("fixture", out string name) && name == "Dlc")
+                {
+                    args.Skip("not owned");
+                }
+            }
+
+            ContentDirectories.Registering += SkipDlc;
+            try
+            {
+                Assert.That(ContentDirectories.Register(dlcPath), Is.Null);
+                ContentRegistration scanned = ContentDirectories.RegisterAll(Path.GetDirectoryName(dlcPath)).Single();
+                Assert.That(scanned.SkipReason, Is.EqualTo("not owned"));
+                Assert.That(scanned.Error, Is.Null);
+                Assert.That(ContentDirectories.Find("Dlc"), Is.Null);
+            }
+            finally
+            {
+                ContentDirectories.Registering -= SkipDlc;
+                ContentDirectories.Register(dlcPath);
+            }
+        }
+
         [UnityTest]
         public IEnumerator RootScene_LoadsById()
         {

@@ -58,7 +58,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Links <paramref name="profile"/> with <paramref name="mode"/>, or unlinks it when the mode is null.</summary>
-        public void SetMode(ContentProfile profile, ContentBuildMode? mode)
+        internal void SetMode(ContentProfile profile, ContentBuildMode? mode)
         {
             Undo.RecordObject(this, "Change Linked Content");
             int index = m_Profiles.FindIndex(e => e.Profile == profile);
@@ -82,7 +82,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Sets the scan folder override; null turns it off and keeps the folders, to turn it on again.</summary>
-        public void SetScanFolders(IEnumerable<string> folders)
+        internal void SetScanFolders(IEnumerable<string> folders)
         {
             Undo.RecordObject(this, "Change Scan Folders");
             m_OverrideScanFolders = folders != null;
@@ -95,7 +95,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Sets the Content Compatibility override; null turns it off and keeps the value, to turn it on again.</summary>
-        public void SetCompatibility(ContentCompatibilityMode? compatibility)
+        internal void SetCompatibility(ContentCompatibilityMode? compatibility)
         {
             Undo.RecordObject(this, "Change Content Compatibility");
             m_OverrideCompatibility = compatibility != null;
@@ -131,7 +131,7 @@ namespace ContentToolchain
         /// The link stored on <paramref name="profile"/>, added if it has none. Only build profile assets can hold one;
         /// the classic platform profiles have no asset to store it in.
         /// </summary>
-        public static ContentPlayerLink GetOrAdd(BuildProfile profile)
+        internal static ContentPlayerLink GetOrAdd(BuildProfile profile)
         {
             if (profile == null || !AssetDatabase.Contains(profile))
             {
@@ -149,7 +149,7 @@ namespace ContentToolchain
         }
 
         /// <summary>Every build profile asset in the project with its link, if it has one.</summary>
-        public static List<(BuildProfile Profile, ContentPlayerLink Link)> FindAll()
+        internal static List<(BuildProfile Profile, ContentPlayerLink Link)> FindAll()
         {
             var all = new List<(BuildProfile, ContentPlayerLink)>();
             foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(BuildProfile)))
@@ -165,7 +165,7 @@ namespace ContentToolchain
         }
 
         /// <summary>The build profiles that link <paramref name="content"/>, with its mode in each.</summary>
-        public static List<(BuildProfile Profile, ContentBuildMode Mode)> PlayersOf(ContentProfile content)
+        internal static List<(BuildProfile Profile, ContentBuildMode Mode)> PlayersOf(ContentProfile content)
         {
             var players = new List<(BuildProfile, ContentBuildMode)>();
             foreach ((BuildProfile profile, ContentPlayerLink link) in FindAll())
@@ -193,14 +193,16 @@ namespace ContentToolchain
             [SerializeField] private ContentProfile m_Profile;
             [SerializeField] private ContentBuildMode m_Mode;
 
-            public Entry(ContentProfile profile, ContentBuildMode mode)
+            internal Entry(ContentProfile profile, ContentBuildMode mode)
             {
                 m_Profile = profile;
                 m_Mode = mode;
             }
 
+            /// <summary>The content profile.</summary>
             public ContentProfile Profile => m_Profile;
 
+            /// <summary>Whether the player build builds its content, ships its last build, or both.</summary>
             public ContentBuildMode Mode => m_Mode;
 
             /// <summary>True when the player builds this content first.</summary>

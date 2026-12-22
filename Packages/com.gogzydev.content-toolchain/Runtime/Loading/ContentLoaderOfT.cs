@@ -17,6 +17,7 @@ namespace ContentToolchain
         private IContentBackend m_Subscribed;
         private bool m_Dirty = true;
 
+        /// <summary>A loader of <typeparamref name="T"/> roots, from wherever content is now; it follows directories as they come and go.</summary>
         public ContentLoader()
             : this(null)
         {
@@ -69,6 +70,7 @@ namespace ContentToolchain
             }
         }
 
+        /// <summary>Stops following directory changes and forgets the roots. Roots are loaded with their directory, so nothing is released.</summary>
         public void Dispose()
         {
             if (m_Subscribed != null)
