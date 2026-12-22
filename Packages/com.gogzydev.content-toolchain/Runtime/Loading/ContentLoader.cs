@@ -11,9 +11,12 @@ namespace ContentToolchain
     /// project in editor Play mode with project content. Create one anywhere with <c>new ContentLoader()</c>; it picks
     /// where content comes from by itself. Override its methods to add caching, logging or checks of your own.
     /// </summary>
-    public class ContentLoader : IContentLoader
+    public class ContentLoader : IContentLoader, ITrackedLoader
     {
         private readonly IContentBackend m_Backend;
+
+        // What Load handed out, to report in the Loaded Content window; callers release it themselves.
+        private readonly List<Func<Object>> m_Handed = new List<Func<Object>>();
 
         public ContentLoader()
             : this(null)
@@ -26,6 +29,34 @@ namespace ContentToolchain
         }
 
         internal IContentBackend Backend => m_Backend ?? ContentBackends.Current;
+
+        void ITrackedLoader.GetLoaded(List<Object> loaded)
+        {
+            lock (m_Handed)
+            {
+                foreach (Func<Object> target in m_Handed)
+                {
+                    Object obj = target();
+                    if (obj != null)
+                    {
+                        loaded.Add(obj);
+                    }
+                }
+
+                m_Handed.RemoveAll(target => target() == null);
+            }
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void Track<T>(Loadable<T> loadable) where T : Object
+        {
+            lock (m_Handed)
+            {
+                m_Handed.Add(() => loadable.Status == LoadableStatus.Loaded ? loadable.Target : null);
+            }
+
+            LoadTracking.Add(this);
+        }
 
         public virtual IReadOnlyList<T> GetRootAssets<T>() where T : Object
         {
@@ -52,6 +83,7 @@ namespace ContentToolchain
                 throw new InvalidOperationException($"Content Toolchain: couldn't load {id} as {typeof(T).Name}. It isn't in a registered content directory, or it isn't a {typeof(T).Name}.");
             }
 
+            Track(loadable);
             return loadable;
         }
 
@@ -70,6 +102,7 @@ namespace ContentToolchain
                 throw new InvalidOperationException($"Content Toolchain: couldn't load {id} as {typeof(T).Name}. It isn't in a registered content directory, or it isn't a {typeof(T).Name}.");
             }
 
+            Track(loadable);
             return loadable;
         }
 

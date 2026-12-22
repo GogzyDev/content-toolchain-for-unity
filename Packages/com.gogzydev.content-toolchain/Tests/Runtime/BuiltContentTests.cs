@@ -83,6 +83,34 @@ namespace ContentToolchain.Tests
             }
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // The Loaded Content window reads only this snapshot, in Play mode and from development players.
+        [UnityTest]
+        public IEnumerator Snapshot_ShowsWhatEachLoaderHolds_UntilItsDisposed()
+        {
+            var weapons = new IndexedContentLoader<FixtureWeapon>();
+            ContentIndexEntry entry = weapons.All.First(e => e.Index.name.StartsWith("Base"));
+            string name = weapons.Load(entry).name;
+
+            ContentSnapshot snapshot = ContentSnapshot.Take();
+            ContentSnapshot.LoaderInfo loader = snapshot.loaders.Single(l => l.name == "IndexedContentLoader<FixtureWeapon>");
+            Assert.That(loader.createdBy, Does.Contain(nameof(BuiltContentTests)));
+            Assert.That(loader.loaded.Select(o => o.name), Is.EqualTo(new[] { name }));
+            ContentSnapshot.DirectoryInfo baseDirectory = snapshot.directories.Single(d => d.buildName == "Base");
+            Assert.That(baseDirectory.roots.Select(o => o.name), Has.Member("Item_A"));
+            Assert.That(baseDirectory.loaded.Single(o => o.name == name).indexed, Is.True);
+            Assert.That(baseDirectory.loaded.Select(o => o.name), Has.No.Member(nameof(FixtureWeapon)), "scripts stored with content are left out");
+
+            weapons.Dispose();
+            yield return null;
+            yield return null;
+
+            snapshot = ContentSnapshot.Take();
+            Assert.That(snapshot.loaders.Select(l => l.name), Has.No.Member("IndexedContentLoader<FixtureWeapon>"));
+            Assert.That(snapshot.directories.Single(d => d.buildName == "Base").loaded.Select(o => o.name), Has.No.Member(name));
+        }
+#endif
+
         [UnityTest]
         public IEnumerator RootScene_LoadsById()
         {

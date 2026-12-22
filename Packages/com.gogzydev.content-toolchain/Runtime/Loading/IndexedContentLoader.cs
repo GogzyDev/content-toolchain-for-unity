@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Loading;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace ContentToolchain
 {
@@ -21,7 +22,7 @@ namespace ContentToolchain
     ///     Debug.Log(entry.GetValue&lt;string&gt;("weaponId"));
     /// }
     /// </code></example>
-    public class IndexedContentLoader<T> : IDisposable where T : ScriptableObject
+    public class IndexedContentLoader<T> : IDisposable, ITrackedLoader where T : ScriptableObject
     {
         private readonly IContentBackend m_FixedBackend;
         private readonly List<ContentIndex> m_Indexes = new List<ContentIndex>();
@@ -41,6 +42,18 @@ namespace ContentToolchain
         internal IndexedContentLoader(IContentBackend backend)
         {
             m_FixedBackend = backend;
+            LoadTracking.Add(this);
+        }
+
+        void ITrackedLoader.GetLoaded(List<Object> loaded)
+        {
+            foreach (Loadable<T> loadable in m_Loaded.Values)
+            {
+                if (loadable.Status == LoadableStatus.Loaded)
+                {
+                    loaded.Add(loadable.Target);
+                }
+            }
         }
 
         /// <summary>Raised when the indexes may have changed (a directory came or went); found entries may be stale.</summary>
@@ -201,6 +214,7 @@ namespace ContentToolchain
         public void Dispose()
         {
             ReleaseAll();
+            LoadTracking.Remove(this);
             if (m_Subscribed != null)
             {
                 m_Subscribed.Changed -= OnChanged;
