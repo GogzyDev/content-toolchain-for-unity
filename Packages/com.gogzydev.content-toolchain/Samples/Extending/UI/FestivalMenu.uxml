@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="FestivalMenu.uss" />
+    <ui:VisualElement name="root" class="fe-root">
+        <ui:VisualElement class="fe-header">
+            <ui:Label text="LANTERNFALL FESTIVALS" class="fe-title" />
+            <ui:Label text="Extending Content Toolchain" class="fe-subtitle" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fe-columns">
+            <ui:VisualElement class="fe-column">
+                <ui:Label text="FESTIVALS" class="fe-heading" />
+                <ui:Label text="Each festival is a content directory. FestivalOwnership skips the ones you don't own, by the festival id the build wrote into the directory's metadata." class="fe-hint" />
+                <ui:ScrollView name="festivals" class="fe-list" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-column fe-column--wide">
+                <ui:Label text="LANTERNS" class="fe-heading" />
+                <ui:Label text="Every lantern comes from the index, without loading it. LimitedLanternLoader keeps only the last three you light." class="fe-hint" />
+                <ui:ScrollView name="lanterns" class="fe-grid" />
+                <ui:Label name="lit" class="fe-lit" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="status" class="fe-status" />
+    </ui:VisualElement>
+</ui:UXML>

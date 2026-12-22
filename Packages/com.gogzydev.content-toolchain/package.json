@@ -14,6 +14,11 @@
       "displayName": "Getting Started",
       "description": "Lanternfall, a small menu over two content directories: a base game and a DLC. Zones and items are roots, weapons are indexed, icons are Loadable references, and each zone's scene loads by id, in Play mode and in a player.",
       "path": "Samples~/GettingStarted"
+    },
+    {
+      "displayName": "Extending",
+      "description": "Lanternfall Festivals: a custom discovery rule and content check, build metadata written while a profile builds, a Registering handler that skips festivals the player doesn't own, and an IndexedContentLoader that keeps only the last three lanterns loaded.",
+      "path": "Samples~/Extending"
     }
   ]
 }
