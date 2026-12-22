@@ -14,19 +14,21 @@ namespace ContentToolchain
     {
         private const string k_NewFolder = "{PersistentData}/Mods";
 
-        public ScanFolderList(IEnumerable<string> folders, Action<List<string>> changed)
+        private List<string> m_Items;
+
+        public ScanFolderList(IEnumerable<string> folders, Action<List<string>> changed, bool header = true)
         {
-            var items = folders.ToList();
-            itemsSource = items;
+            m_Items = folders.ToList();
+            itemsSource = m_Items;
             makeItem = () => new TextField { isDelayed = true };
             bindItem = (element, i) =>
             {
                 var field = (TextField)element;
-                field.SetValueWithoutNotify(items[i]);
+                field.SetValueWithoutNotify(m_Items[i]);
                 field.userData = i;
             };
             headerTitle = "Scan Folders";
-            showFoldoutHeader = true;
+            showFoldoutHeader = header;
             showAddRemoveFooter = true;
             reorderable = true;
             showBoundCollectionSize = false;
@@ -35,24 +37,32 @@ namespace ContentToolchain
 
             RegisterCallback<ChangeEvent<string>>(change =>
             {
-                if (change.target is TextField field && field.userData is int i && i < items.Count)
+                if (change.target is TextField field && field.userData is int i && i < m_Items.Count)
                 {
-                    items[i] = change.newValue;
-                    changed(items);
+                    m_Items[i] = change.newValue;
+                    changed(m_Items);
                 }
             });
             itemsAdded += added =>
             {
                 foreach (int i in added)
                 {
-                    items[i] = k_NewFolder;
+                    m_Items[i] = k_NewFolder;
                 }
 
-                changed(items);
+                changed(m_Items);
                 RefreshItems();
             };
-            itemsRemoved += _ => EditorApplication.delayCall += () => changed(items);
-            itemIndexChanged += (_, _) => changed(items);
+            itemsRemoved += _ => EditorApplication.delayCall += () => changed(m_Items);
+            itemIndexChanged += (_, _) => changed(m_Items);
+        }
+
+        /// <summary>Shows other folders, without reporting a change.</summary>
+        public void SetFolders(IEnumerable<string> folders)
+        {
+            m_Items = folders.ToList();
+            itemsSource = m_Items;
+            RefreshItems();
         }
     }
 }

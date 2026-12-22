@@ -4,13 +4,16 @@ using UnityEngine.UIElements;
 namespace ContentToolchain
 {
     /// <summary>
-    /// Loads the package's stylesheets from Editor/Styles, so UI code builds elements and names their classes while
+    /// Loads the package's stylesheets from Editor/Styles and names its icon folder, so UI code builds elements and names their classes while
     /// sizes, spacing and colours live in .uss files. Loaded by their Packages/ path, which works whether the package is
     /// embedded, installed from git or from a registry.
     /// </summary>
     internal static class PackageStyles
     {
         public const string PACKAGE_NAME = "com.gogzydev.content-toolchain";
+
+        /// <summary>Where the package's icons are; Unity picks their d_ (dark skin) and @2x variants by name.</summary>
+        public const string ICONS_FOLDER = "Packages/" + PACKAGE_NAME + "/Editor/Icons/";
 
         private const string k_StylesFolder = "Packages/" + PACKAGE_NAME + "/Editor/Styles/";
 

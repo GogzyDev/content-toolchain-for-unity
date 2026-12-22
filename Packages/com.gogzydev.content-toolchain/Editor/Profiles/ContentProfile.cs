@@ -13,6 +13,7 @@ namespace ContentToolchain
     /// main asset of one of the content types (or a type derived from one); when several entries match, the most
     /// specific type decides the asset's <see cref="ContentTypeMode"/>.
     /// </remarks>
+    [Icon(PackageStyles.ICONS_FOLDER + "ContentProfile.png")]
     [CreateAssetMenu(menuName = "Content Toolchain/Content Profile", fileName = "New Content Profile", order = 0)]
     public sealed class ContentProfile : ScriptableObject
     {

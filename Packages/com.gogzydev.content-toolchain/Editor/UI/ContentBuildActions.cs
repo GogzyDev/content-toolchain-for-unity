@@ -11,23 +11,6 @@ namespace ContentToolchain
     /// </summary>
     internal static class ContentBuildActions
     {
-        private const string k_Menu = "Tools/Content Toolchain/";
-
-        [MenuItem(k_Menu + "Build All Content", priority = 100)]
-        private static void BuildAllMenu() => BuildAll();
-
-        [MenuItem(k_Menu + "Build Player Content", priority = 101)]
-        private static void BuildPlayerContentMenu() => BuildContentFor(BuildProfile.GetActiveBuildProfile());
-
-        [MenuItem(k_Menu + "Build Player", priority = 102)]
-        private static void BuildPlayerMenu() => EditorApplication.delayCall += BuildPlayer;
-
-        [MenuItem(k_Menu + "Content Profiles", priority = 0)]
-        private static void OpenProfilesMenu() => ContentProfilesWindow.Open();
-
-        [MenuItem(k_Menu + "Build Report", priority = 1)]
-        private static void OpenReportMenu() => BuildReportWindow.Open();
-
         public static void Build(ContentProfile profile) => Build(new[] { profile });
 
         public static void BuildAll() => Build((IReadOnlyList<ContentProfile>)null);
@@ -44,8 +27,11 @@ namespace ContentToolchain
             EditorApplication.delayCall += () => ContentPlayerBuild.SwitchAndBuildContent(profile);
         }
 
-        // Asks where to build the active profile's player, as the Build button does, then builds it with its content.
-        private static void BuildPlayer()
+        /// <summary>
+        /// Asks where to build the active profile's player, as the Build button does, then builds it with its content:
+        /// the way to build players with content when the Build button can't be extended.
+        /// </summary>
+        public static void BuildPlayer()
         {
             BuildPlayerOptions options;
             try

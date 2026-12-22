@@ -18,9 +18,11 @@ namespace ContentToolchain
         {
             var entry = new VisualElement().WithClass("ct-content-type-entry");
             var row = new VisualElement().WithClass("ct-content-type");
+            SerializedProperty scriptProperty = property.FindPropertyRelative("m_Script");
             var script = new ObjectField { objectType = typeof(MonoScript), allowSceneObjects = false }.WithClass("ct-content-type__script");
-            script.BindProperty(property.FindPropertyRelative("m_Script"));
+            script.BindProperty(scriptProperty);
             script.tooltip = "The script of a runtime ScriptableObject type. Assets of derived types are included too.";
+            OfferOnlyContentTypes(script, scriptProperty);
             row.Add(script);
 
             var mode = new EnumField().WithClass("ct-content-type__mode");
@@ -29,19 +31,16 @@ namespace ContentToolchain
             row.Add(mode);
             entry.Add(row);
 
+            SerializedProperty keyPath = property.FindPropertyRelative("m_KeyPath");
+            SerializedProperty valuePaths = property.FindPropertyRelative("m_ValuePaths");
             var index = new VisualElement().WithClass("ct-content-type__index");
-            var key = new Button().WithClass("ct-content-type__key");
-            key.tooltip = "The field that identifies each asset. Click to choose.";
-            var values = new Button().WithClass("ct-content-type__values");
-            values.tooltip = "The fields copied into the index, so queries can filter without loading assets. Click to choose.";
+            var key = new MenuField("Key", rect => KeyMenu(property, keyPath).DropDown(rect), false).WithClass("ct-content-type__key");
+            key.tooltip = "The field that identifies each asset.";
+            var values = new MenuField("Values", rect => ValuesMenu(property, valuePaths).DropDown(rect), false).WithClass("ct-content-type__values");
+            values.tooltip = "The fields copied into the index, so queries can filter without loading assets.";
             index.Add(key);
             index.Add(values);
             entry.Add(index);
-
-            SerializedProperty keyPath = property.FindPropertyRelative("m_KeyPath");
-            SerializedProperty valuePaths = property.FindPropertyRelative("m_ValuePaths");
-            key.clicked += () => KeyMenu(property, keyPath).ShowAsContext();
-            values.clicked += () => ValuesMenu(property, valuePaths).ShowAsContext();
 
             void Refresh()
             {
@@ -54,15 +53,73 @@ namespace ContentToolchain
                 }
 
                 ContentIndexGenerator.Plan plan = ContentIndexGenerator.MakePlan(Entry(property));
-                string keyName = plan.Key?.Path ?? "none";
-                key.text = string.IsNullOrEmpty(keyPath.stringValue) ? $"Key: {keyName} ([ContentKey])" : $"Key: {keyName}";
-                string valueNames = plan.Values.Count > 0 ? string.Join(", ", plan.Values.Select(v => v.Path)) : "none";
-                values.text = valuePaths.arraySize == 0 ? $"Values: {valueNames} ([ContentIndexValue])" : $"Values: {valueNames}";
+                string keyName = plan.Key?.Path ?? "None";
+                key.SetValueWithoutNotify(string.IsNullOrEmpty(keyPath.stringValue) ? $"{keyName} (by [ContentKey])" : keyName);
+                string valueNames = plan.Values.Count > 0 ? string.Join(", ", plan.Values.Select(v => v.Path)) : "None";
+                values.SetValueWithoutNotify(valuePaths.arraySize == 0 ? $"{valueNames} (by [ContentIndexValue])" : valueNames);
             }
 
             entry.TrackPropertyValue(property, _ => Refresh());
             Refresh();
             return entry;
+        }
+
+        // Unity's object picker lists every script and can't be filtered by type, so the field's picker button and
+        // keyboard open a list of the types that can be content, and dragging in another script is refused.
+        private static void OfferOnlyContentTypes(ObjectField field, SerializedProperty scriptProperty)
+        {
+            VisualElement selector = field.Q(className: ObjectField.selectorUssClassName);
+            field.RegisterCallback<MouseDownEvent>(evt =>
+            {
+                if (evt.target == selector && evt.button == 0)
+                {
+                    evt.StopImmediatePropagation();
+                    ShowPicker(field, scriptProperty);
+                }
+            }, TrickleDown.TrickleDown);
+            field.RegisterCallback<NavigationSubmitEvent>(evt =>
+            {
+                evt.StopImmediatePropagation();
+                ShowPicker(field, scriptProperty);
+            }, TrickleDown.TrickleDown);
+
+            void RefuseOtherScripts(EventBase evt)
+            {
+                UnityEngine.Object dragged = DragAndDrop.objectReferences.FirstOrDefault();
+                if (dragged != null && !(dragged is MonoScript script && ContentTypes.IsValid(script.GetClass(), out _)))
+                {
+                    DragAndDrop.visualMode = DragAndDropVisualMode.Rejected;
+                    evt.StopImmediatePropagation();
+                }
+            }
+
+            field.RegisterCallback<DragUpdatedEvent>(RefuseOtherScripts, TrickleDown.TrickleDown);
+            field.RegisterCallback<DragPerformEvent>(RefuseOtherScripts, TrickleDown.TrickleDown);
+        }
+
+        private static void ShowPicker(ObjectField field, SerializedProperty scriptProperty)
+        {
+            SerializedObject profile = scriptProperty.serializedObject;
+            profile.Update();
+            var listed = new HashSet<Type>();
+            SerializedProperty types = profile.FindProperty("m_ContentTypes");
+            for (int i = 0; i < types.arraySize; i++)
+            {
+                Type listedType = (types.GetArrayElementAtIndex(i).FindPropertyRelative("m_Script").objectReferenceValue as MonoScript)?.GetClass();
+                if (listedType != null)
+                {
+                    listed.Add(listedType);
+                }
+            }
+
+            string path = scriptProperty.propertyPath;
+            IEnumerable<Type> offered = ContentTypes.Candidates.Where(t => ContentTypes.IsValid(t, out _) && !listed.Contains(t));
+            ScriptPicker.Show(field.worldBound, "Content Type", offered, picked =>
+            {
+                profile.Update();
+                profile.FindProperty(path).objectReferenceValue = picked;
+                profile.ApplyModifiedProperties();
+            });
         }
 
         private static GenericMenu KeyMenu(SerializedProperty property, SerializedProperty keyPath)

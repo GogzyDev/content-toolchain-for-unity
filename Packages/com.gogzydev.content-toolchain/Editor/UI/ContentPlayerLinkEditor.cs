@@ -29,39 +29,44 @@ namespace ContentToolchain
 
             foreach (ContentProfile profile in profiles)
             {
-                root.Add(new LinkModeField(profile.name, link.ModeOf(profile), mode => link.SetMode(profile, mode)));
+                root.Add(new LinkModeField(profile, link.ModeOf(profile), mode => link.SetMode(profile, mode)));
             }
 
             root.Add(new Label("Runtime").WithClass("ct-settings__header"));
-            var compatibility = new EnumField("Content Compatibility", link.Compatibility) { tooltip = "This player's Content Compatibility, instead of the project's (Project Settings > Content Toolchain)." };
+            // Off, a field shows the project's value, which is what the player uses; on, the player's own, which the link keeps
+            // while the override is off.
+            ContentToolchainSettings project = ContentToolchainSettings.instance;
+            var compatibility = new EnumField("Content Compatibility", link.OverrideCompatibility ? link.Compatibility : project.Compatibility) { tooltip = "How strictly this player checks that content directories match it. Off: the project's setting (Project Settings > Content Toolchain)." };
             compatibility.AddToClassList(BaseField<System.Enum>.alignedFieldUssClassName);
-            compatibility.SetEnabled(link.OverrideCompatibility);
             compatibility.RegisterValueChangedCallback(change => link.SetCompatibility((ContentCompatibilityMode)change.newValue));
-            var overrideCompatibility = new Toggle("Override Content Compatibility") { value = link.OverrideCompatibility };
-            overrideCompatibility.AddToClassList(BaseField<bool>.alignedFieldUssClassName);
-            overrideCompatibility.RegisterValueChangedCallback(change =>
+            root.Add(new OverrideRow(compatibility, link.OverrideCompatibility, on =>
             {
-                link.SetCompatibility(change.newValue ? (ContentCompatibilityMode)compatibility.value : null);
-                compatibility.SetEnabled(change.newValue);
-            });
-            root.Add(overrideCompatibility);
-            root.Add(compatibility);
+                compatibility.SetValueWithoutNotify(on ? link.Compatibility : project.Compatibility);
+                link.SetCompatibility(on ? link.Compatibility : null);
+            }));
 
-            var scanFolders = new ScanFolderList(link.OverrideScanFolders ? link.ScanFolders : ContentToolchainSettings.instance.ScanFolders, folders => link.SetScanFolders(folders));
-            scanFolders.SetEnabled(link.OverrideScanFolders);
-            var overrideScan = new Toggle("Override Scan Folders") { value = link.OverrideScanFolders };
-            overrideScan.AddToClassList(BaseField<bool>.alignedFieldUssClassName);
-            overrideScan.RegisterValueChangedCallback(change =>
+            var scanFolders = new ScanFolderList(link.OverrideScanFolders ? link.ScanFolders : project.ScanFolders, folders => link.SetScanFolders(folders), header: false);
+            var scanField = new LabeledElement("Scan Folders", scanFolders) { tooltip = scanFolders.tooltip + " Off: the project's folders (Project Settings > Content Toolchain)." };
+            root.Add(new OverrideRow(scanField, link.OverrideScanFolders, on =>
             {
-                IEnumerable<string> folders = link.ScanFolders.Count > 0 ? link.ScanFolders : ContentToolchainSettings.instance.ScanFolders;
-                link.SetScanFolders(change.newValue ? folders : null);
-                scanFolders.SetEnabled(change.newValue);
-            });
-            root.Add(overrideScan);
-            root.Add(scanFolders);
+                // A player with no folders of its own starts from the project's.
+                IReadOnlyList<string> own = link.ScanFolders.Count > 0 ? link.ScanFolders : project.ScanFolders;
+                scanFolders.SetFolders(on ? own : project.ScanFolders);
+                link.SetScanFolders(on ? own : null);
+            }));
 
-            var build = new Button(() => ContentBuildActions.BuildContentFor(buildProfile)) { text = "Build Content", tooltip = "Builds the content this profile links with a Build mode, without a player. Switches to this profile first when it isn't active." };
-            root.Add(build);
+            var buttons = new VisualElement().WithClass("ct-player-link__buttons");
+            buttons.Add(new Button(() => ContentBuildActions.BuildContentFor(buildProfile)) { text = "Build Content", tooltip = "Builds the content this profile links with a Build mode, without a player. Switches to this profile first when it isn't active." });
+
+            // When Unity's Build button can't be extended, it builds players without their content; this one doesn't.
+            if (!ContentPlayerBuild.HandlesBuildButton)
+            {
+                var player = new Button(() => EditorApplication.delayCall += ContentBuildActions.BuildPlayer) { text = "Build Player", tooltip = "Builds this profile's content, then its player. Use it instead of the Build button, which can't build content in this Unity version." };
+                player.SetEnabled(BuildProfile.GetActiveBuildProfile() == buildProfile);
+                buttons.Add(player);
+            }
+
+            root.Add(buttons);
             return root;
         }
     }

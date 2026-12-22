@@ -33,7 +33,6 @@ namespace ContentToolchain
             {
                 tooltip = "Project: assets straight from the project, no build needed. Built Content: each chosen profile's last content build for the editor's platform, registered as in a player, to test real builds.",
             };
-            source.AddToClassList(BaseField<System.Enum>.alignedFieldUssClassName);
             root.Add(source);
 
             var scan = new Toggle("Scan Folders")
@@ -41,13 +40,17 @@ namespace ContentToolchain
                 value = settings.ScanFolders,
                 tooltip = "Also register the content directories in the project's scan folders, with {GameFolder} meaning the project folder. Built Content only.",
             };
-            scan.AddToClassList(BaseField<bool>.alignedFieldUssClassName);
             scan.RegisterValueChangedCallback(change => settings.ScanFolders = change.newValue);
             root.Add(scan);
 
+            root.Add(new Label("Profiles").WithClass("ct-settings__header"));
+            var useAll = new Toggle("Use All Profiles") { value = settings.UseAllProfiles, tooltip = "Play mode sees every content profile. Off: only the ones chosen below." };
+            root.Add(useAll);
             var list = new VisualElement().WithClass("ct-settings__profiles");
+            root.Add(list);
+            var rows = new List<(ContentProfile Profile, Toggle Toggle, Image Warning)>();
             var missing = new HelpBox(string.Empty, HelpBoxMessageType.Warning).WithClass("ct-hidden");
-            var build = new Button { text = "Build Missing Content" }.WithClass("ct-hidden");
+            var build = new Button { text = "Build Missing Content" }.WithClass("ct-settings__build");
             build.clicked += () => EditorApplication.delayCall += () =>
             {
                 // Content builds for the active target only, with the scripts compiled for it.
@@ -60,29 +63,29 @@ namespace ContentToolchain
                 ContentBuilder.Build(PlayModeStartup.MissingBuilds(settings.Profiles()));
                 Refresh();
             };
-
-            var useAll = new Toggle("Use All Profiles") { value = settings.UseAllProfiles };
-            useAll.AddToClassList(BaseField<bool>.alignedFieldUssClassName);
-            root.Add(useAll);
-            root.Add(list);
+            missing.Add(build);
             root.Add(missing);
-            root.Add(build);
 
             List<ContentProfile> profiles = ContentProfiles.FindAll();
             if (profiles.Count == 0)
             {
-                list.Add(new Label("The project has no content profiles."));
+                list.Add(new Label("The project has no content profiles. Create one in File > Content Profiles.").WithClass("ct-settings__note"));
             }
 
             foreach (ContentProfile profile in profiles)
             {
-                var chosen = new Toggle(profile.name) { value = settings.IsChosen(profile) };
+                var chosen = new Toggle { text = profile.name, value = settings.IsChosen(profile), tooltip = AssetDatabase.GetAssetPath(profile) }.WithClass("ct-settings__profile");
+                VisualElement input = chosen.Q(className: Toggle.inputUssClassName);
+                input.Insert(1, new Image { image = AssetPreview.GetMiniThumbnail(profile) }.WithClass("ct-settings__profile-icon"));
+                var warning = new Image { image = EditorGUIUtility.IconContent("console.warnicon.sml").image, tooltip = $"Not built for {PlayModeStartup.EditorTarget} yet." }.WithClass("ct-settings__profile-icon");
+                input.Add(warning);
                 chosen.RegisterValueChangedCallback(change =>
                 {
                     settings.SetChosen(profile, change.newValue);
                     Refresh();
                 });
                 list.Add(chosen);
+                rows.Add((profile, chosen, warning));
             }
 
             void Refresh()
@@ -92,7 +95,10 @@ namespace ContentToolchain
                 List<ContentProfile> notBuilt = settings.Source == PlayModeContentSource.BuiltContent ? PlayModeStartup.MissingBuilds(settings.Profiles()) : new List<ContentProfile>();
                 missing.text = $"Not built for {PlayModeStartup.EditorTarget} yet, so Play mode can't use them: {string.Join(", ", notBuilt.ConvertAll(p => p.name))}.";
                 missing.EnableInClassList("ct-hidden", notBuilt.Count == 0);
-                build.EnableInClassList("ct-hidden", notBuilt.Count == 0);
+                foreach ((ContentProfile profile, Toggle _, Image warning) in rows)
+                {
+                    warning.EnableInClassList("ct-hidden", !notBuilt.Contains(profile));
+                }
             }
 
             source.RegisterValueChangedCallback(change =>

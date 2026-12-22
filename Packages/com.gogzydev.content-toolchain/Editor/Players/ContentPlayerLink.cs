@@ -28,13 +28,13 @@ namespace ContentToolchain
         /// <summary>Whether this player uses its own scan folders instead of the project's.</summary>
         public bool OverrideScanFolders => m_OverrideScanFolders;
 
-        /// <summary>The scan folders this player uses when <see cref="OverrideScanFolders"/> is on.</summary>
+        /// <summary>The scan folders this player uses when <see cref="OverrideScanFolders"/> is on; kept while it's off.</summary>
         public IReadOnlyList<string> ScanFolders => m_ScanFolders;
 
         /// <summary>Whether this player uses its own Content Compatibility instead of the project's.</summary>
         public bool OverrideCompatibility => m_OverrideCompatibility;
 
-        /// <summary>The Content Compatibility this player uses when <see cref="OverrideCompatibility"/> is on.</summary>
+        /// <summary>The Content Compatibility this player uses when <see cref="OverrideCompatibility"/> is on; kept while it's off.</summary>
         public ContentCompatibilityMode Compatibility => m_Compatibility;
 
         /// <summary>The profiles the player builds before itself.</summary>
@@ -81,21 +81,29 @@ namespace ContentToolchain
             Save();
         }
 
-        /// <summary>Sets the scan folder override; null turns it off.</summary>
+        /// <summary>Sets the scan folder override; null turns it off and keeps the folders, to turn it on again.</summary>
         public void SetScanFolders(IEnumerable<string> folders)
         {
             Undo.RecordObject(this, "Change Scan Folders");
             m_OverrideScanFolders = folders != null;
-            m_ScanFolders = folders?.ToList() ?? new List<string>();
+            if (folders != null)
+            {
+                m_ScanFolders = folders.ToList();
+            }
+
             Save();
         }
 
-        /// <summary>Sets the Content Compatibility override; null turns it off.</summary>
+        /// <summary>Sets the Content Compatibility override; null turns it off and keeps the value, to turn it on again.</summary>
         public void SetCompatibility(ContentCompatibilityMode? compatibility)
         {
             Undo.RecordObject(this, "Change Content Compatibility");
             m_OverrideCompatibility = compatibility != null;
-            m_Compatibility = compatibility ?? ContentCompatibilityMode.Strict;
+            if (compatibility != null)
+            {
+                m_Compatibility = compatibility.Value;
+            }
+
             Save();
         }
 

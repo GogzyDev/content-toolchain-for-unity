@@ -34,7 +34,7 @@ namespace ContentToolchain
             s_Field = typeof(BuildPlayerWindow).GetField("buildPlayerHandler", BindingFlags.Static | BindingFlags.NonPublic);
             if (s_Field == null || s_Field.FieldType != typeof(Action<BuildPlayerOptions>))
             {
-                Debug.LogWarning("Content Toolchain: this Unity version's Build button can't be extended, so it builds players without their content step. Build players with content from Tools > Content Toolchain > Build Player, or ContentPlayerBuild.BuildPlayer in scripts.");
+                Debug.LogWarning("Content Toolchain: this Unity version's Build button can't be extended, so it builds players without their content step. Build players with content with the Build Player button in the build profile's Content section, or ContentPlayerBuild.BuildPlayer in scripts.");
                 return;
             }
 
@@ -89,7 +89,7 @@ namespace ContentToolchain
             {
                 EditorApplication.update -= KeepWrapped;
                 IsInstalled = false;
-                Debug.LogWarning("Content Toolchain: another package keeps replacing the Build button's handler, so the Build button no longer builds content first. Build players with content from Tools > Content Toolchain > Build Player, or have that package call ContentPlayerBuild.BuildContentFor.");
+                Debug.LogWarning("Content Toolchain: another package keeps replacing the Build button's handler, so the Build button no longer builds content first. Build players with content with the Build Player button in the build profile's Content section, or have that package call ContentPlayerBuild.BuildContentFor.");
                 return;
             }
 

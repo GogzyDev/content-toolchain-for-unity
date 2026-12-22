@@ -2,28 +2,138 @@
     display: none;
 }
 
+/* Small buttons that show only an icon, such as a folder button beside a field. */
+
+.ct-icon-button {
+    width: 20px;
+    height: 18px;
+    padding: 1px;
+    margin: 0 0 0 2px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.ct-icon-button:hover {
+    background-color: var(--unity-colors-button-background-hover);
+}
+
+.ct-icon-button > .unity-button__image {
+    width: 16px;
+    height: 16px;
+}
+
+/* Settings pages: Unity aligns field labels only inside inspectors, so these pages use a fixed label column. */
+
 .ct-settings {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding: 0 10px 10px 10px;
+}
+
+.ct-settings .unity-base-field > .unity-base-field__label {
+    width: 200px;
+    min-width: 200px;
 }
 
 .ct-settings__title {
     font-size: 19px;
     -unity-font-style: bold;
-    margin-bottom: 8px;
+    margin: 0 0 2px 1px;
 }
 
 .ct-settings__header {
     -unity-font-style: bold;
-    margin-top: 12px;
-    margin-bottom: 4px;
+    margin: 14px 0 2px 3px;
 }
 
 .ct-settings__note {
     white-space: normal;
-    margin-bottom: 6px;
+    opacity: 0.6;
+    margin: 0 3px 6px 3px;
+}
+
+.ct-settings__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.ct-settings__grow {
+    flex-grow: 1;
+    flex-shrink: 1;
 }
 
 .ct-settings__profiles {
-    margin-left: 16px;
+    margin: 0 0 4px 16px;
+}
+
+.ct-settings__profile > .unity-toggle__input {
+    align-items: center;
+}
+
+.ct-settings__profile-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin: 0 2px 0 4px;
+}
+
+.ct-settings__build {
+    align-self: flex-end;
+    margin: 2px 2px 2px 8px;
+}
+
+/* Overrides of project settings: a checkbox at the left of the field, like a Volume profile's. */
+
+.ct-override {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.ct-override__toggle {
+    width: 16px;
+    min-width: 16px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin: 1px 0 0 0;
+}
+
+.ct-override__field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 2px;
+}
+
+.ct-labeled {
+    align-items: flex-start;
+}
+
+.ct-labeled > .unity-base-field__label {
+    padding-top: 2px;
+}
+
+.ct-labeled__content {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.ct-player-link__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+/* Links between players and content: the other side's icon and name, which finds it when clicked. */
+
+.ct-link__name {
+    padding-left: 20px;
+}
+
+.ct-link__icon {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    width: 16px;
+    height: 16px;
+}
+
+.ct-link__name:hover {
+    color: var(--unity-colors-link-text);
 }
