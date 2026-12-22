@@ -30,8 +30,8 @@ Unity -batchmode -nographics -projectPath . -activeBuildProfile "Assets/Settings
 ```
 
 - **Check** checks content profiles without building; **Build** builds them for the active platform, for example a DLC
-  update without a new player. `-contentProfiles <names>` picks some, by profile or build name, separated by commas;
-  without it, every profile.
+  update without a new player. `-contentProfiles <names>` picks some, by profile or build name, separated by commas
+  or as separate arguments (GameCI's Windows runners split `A,B` into two); without it, every profile.
 - **ContentPlayerBuildCommandLine.Build** builds the active build profile's content, then its player, at
   `-buildLocation` (required). Activate the profile with Unity's `-activeBuildProfile`, so scripts compile with its
   defines before the content is built.

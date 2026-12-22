@@ -16,8 +16,8 @@ namespace ContentToolchain
     /// <para>
     /// Content builds for the active target and build profile, with its scripts; Unity's own <c>-buildTarget</c> or
     /// <c>-activeBuildProfile</c> sets them. Players with their content build with <see cref="ContentPlayerBuildCommandLine"/>. Both take
-    /// <c>-contentProfiles &lt;names&gt;</c>, a comma-separated list of profiles by asset name or build name (all profiles
-    /// when it's left out), and <c>-warningsAsErrors</c>, which fails on warnings too. <see cref="Build"/> also takes
+    /// <c>-contentProfiles &lt;names&gt;</c>, profiles by asset name or build name, separated by commas or given as
+    /// separate arguments up to the next option (all profiles when it's left out), and <c>-warningsAsErrors</c>, which fails on warnings too. <see cref="Build"/> also takes
     /// <c>-cleanBuildCache</c>. Other arguments are Unity's and are ignored.
     /// </para>
     /// </remarks>
@@ -95,8 +95,15 @@ namespace ContentToolchain
             {
                 switch (args[i])
                 {
+                    // Every value up to the next option: GameCI's PowerShell on Windows runners splits "A,B" into two.
                     case "-contentProfiles" when i + 1 < args.Count && !args[i + 1].StartsWith("-", StringComparison.Ordinal):
-                        names = args[++i];
+                        var values = new List<string>();
+                        while (i + 1 < args.Count && !args[i + 1].StartsWith("-", StringComparison.Ordinal))
+                        {
+                            values.Add(args[++i]);
+                        }
+
+                        names = string.Join(",", values);
                         break;
                     case "-contentProfiles":
                         Debug.LogError("Content Toolchain: -contentProfiles needs a value: profile names separated by commas.");

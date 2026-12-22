@@ -43,7 +43,7 @@ jobs:
           restore-keys: Library-
 
       # Runs every content check on every content profile. Errors fail the job; with -warningsAsErrors, warnings too.
-      # -contentProfiles <names> checks only some: profile or build names, separated by commas.
+      # -contentProfiles <names> checks only some: profile or build names, separated by commas or spaces.
       - name: Check
         uses: game-ci/unity-builder@v6
         env:
