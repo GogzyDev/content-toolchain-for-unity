@@ -9,6 +9,9 @@
   "changelogUrl": "https://github.com/gogzydev/content-toolchain-for-unity/blob/main/Packages/com.gogzydev.content-toolchain/CHANGELOG.md",
   "author": { "name": "GogzyDev", "url": "https://github.com/gogzydev" },
   "keywords": ["content", "content directories", "build", "loading", "dlc", "scenes"],
+  "dependencies": {
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  },
   "samples": [
     {
       "displayName": "Getting Started",

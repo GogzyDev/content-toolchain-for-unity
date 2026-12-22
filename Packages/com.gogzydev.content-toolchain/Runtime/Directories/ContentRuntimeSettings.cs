@@ -13,12 +13,24 @@ namespace ContentToolchain
     /// </summary>
     internal sealed class ContentRuntimeSettings : ScriptableObject
     {
-        /// <summary>A shipped directory: where it is under the StreamingAssets subfolder, and its build info.</summary>
+        /// <summary>
+        /// A shipped directory: where it is under the StreamingAssets subfolder, its build info, and its files, for
+        /// platforms that can't list StreamingAssets and download it first (WebGL).
+        /// </summary>
         [Serializable]
         public struct ShippedDirectory
         {
             public string relativePath;
             public string buildInfoJson;
+            public List<ShippedFile> files;
+        }
+
+        /// <summary>A file of a shipped directory: its path in the directory, with forward slashes, and its size.</summary>
+        [Serializable]
+        public struct ShippedFile
+        {
+            public string path;
+            public long size;
         }
 
         [SerializeField] private string m_StreamingAssetsFolder;
@@ -64,7 +76,15 @@ namespace ContentToolchain
             string root = Path.Combine(Application.streamingAssetsPath, m_StreamingAssetsFolder ?? string.Empty);
             foreach (ShippedDirectory shipped in m_Shipped)
             {
-                plan.ShippedDirectories.Add(new ContentStartupPlan.Shipped(Path.Combine(root, shipped.relativePath), ContentBuildInfo.FromJson(shipped.buildInfoJson)));
+                string path = Path.Combine(root, shipped.relativePath);
+                ContentBuildInfo info = ContentBuildInfo.FromJson(shipped.buildInfoJson);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // StreamingAssets is a URL on the web: download the directory into the browser's storage first.
+                string local = Path.Combine(Application.persistentDataPath, ShippedDownload.FOLDER, m_StreamingAssetsFolder ?? string.Empty, shipped.relativePath);
+                plan.ShippedDirectories.Add(new ContentStartupPlan.Shipped(local, info, new ContentStartupPlan.Download(path, shipped.files, shipped.buildInfoJson)));
+#else
+                plan.ShippedDirectories.Add(new ContentStartupPlan.Shipped(path, info));
+#endif
             }
 
             foreach (string folder in m_ScanFolders)

@@ -12,16 +12,35 @@ namespace ContentToolchain
         /// <summary>A directory shipped with the player, with the build info read when the player was built.</summary>
         public readonly struct Shipped
         {
-            public Shipped(string path, ContentBuildInfo info)
+            public Shipped(string path, ContentBuildInfo info, Download download = null)
             {
                 Path = path;
                 Info = info;
+                Download = download;
             }
 
             public string Path { get; }
 
             /// <summary>The build info, or null to read it from the folder.</summary>
             public ContentBuildInfo Info { get; }
+
+            /// <summary>Where to download the directory into <see cref="Path"/> from first, or null when it's there.</summary>
+            public Download Download { get; }
+        }
+
+        /// <summary>A shipped directory to download before it's registered (see <see cref="ShippedDownload"/>).</summary>
+        public sealed class Download
+        {
+            public Download(string url, IReadOnlyList<ContentRuntimeSettings.ShippedFile> files, string buildInfoJson)
+            {
+                Url = url;
+                Files = files ?? new List<ContentRuntimeSettings.ShippedFile>();
+                BuildInfoJson = buildInfoJson;
+            }
+
+            public string Url { get; }
+            public IReadOnlyList<ContentRuntimeSettings.ShippedFile> Files { get; }
+            public string BuildInfoJson { get; }
         }
 
         public ContentStartupMode Mode = ContentStartupMode.Automatic;

@@ -92,11 +92,6 @@ namespace ContentToolchain
             {
                 context.AddAdditionalPathToStreamingAssets(shipped.Folder, folder + "/" + shipped.BuildName);
             }
-
-            if (s_Shipped.Count > 0 && target == BuildTarget.WebGL)
-            {
-                Debug.LogWarning("Content Toolchain: WebGL players can't register shipped content directories yet (they need a download step, planned). The content is shipped, but the player won't load it.");
-            }
         }
 
         private static ContentBuildInfo ReadInfo(string folder)

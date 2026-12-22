@@ -89,7 +89,7 @@ namespace ContentToolchain
                     continue;
                 }
 
-                shipped.Add(new ContentRuntimeSettings.ShippedDirectory { relativePath = name, buildInfoJson = json });
+                shipped.Add(new ContentRuntimeSettings.ShippedDirectory { relativePath = name, buildInfoJson = json, files = ListFiles(directory) });
             }
 
             if (problems.Count > 0)
@@ -98,6 +98,17 @@ namespace ContentToolchain
             }
 
             return shipped;
+        }
+
+        // The directory's files but its build info, which the download writes last (see ShippedDownload).
+        private static List<ContentRuntimeSettings.ShippedFile> ListFiles(string directory)
+        {
+            return Directory.GetFiles(directory, "*", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(directory, file).Replace('\\', '/'))
+                .Where(path => path != ContentBuildInfo.FILE_NAME)
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .Select(path => new ContentRuntimeSettings.ShippedFile { path = path, size = new FileInfo(Path.Combine(directory, path)).Length })
+                .ToList();
         }
 
         /// <summary>Puts the project's preloaded assets back and deletes the generated settings.</summary>

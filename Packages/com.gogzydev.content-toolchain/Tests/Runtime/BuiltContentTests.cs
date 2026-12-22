@@ -92,6 +92,59 @@ namespace ContentToolchain.Tests
             Assert.That(ContentDirectories.FullPath("/games/Game/DLC/../DLC/Pack").Replace('\\', '/'), Does.EndWith("/games/Game/DLC/Pack"));
         }
 
+        // WebGL's startup downloads each shipped directory before registering it; file:// URLs take the same path here.
+        [UnityTest]
+        public IEnumerator ShippedDownload_CopiesADirectory_ThenReusesTheCompleteCopy()
+        {
+            string source = ContentDirectories.Find("Base").Path;
+            var files = Directory.GetFiles(source, "*", SearchOption.AllDirectories)
+                .Select(f => Path.GetRelativePath(source, f).Replace('\\', '/'))
+                .Where(f => f != ContentBuildInfo.FILE_NAME)
+                .Select(f => new ContentRuntimeSettings.ShippedFile { path = f, size = new FileInfo(Path.Combine(source, f)).Length })
+                .ToList();
+            string json = File.ReadAllText(Path.Combine(source, ContentBuildInfo.FILE_NAME));
+            string url = new System.Uri(source).AbsoluteUri;
+            string copy = Path.Combine(Application.temporaryCachePath, "ShippedDownloadTest");
+            try
+            {
+                yield return Wait(ShippedDownload.FetchAsync(url, copy, files, json));
+                foreach (ContentRuntimeSettings.ShippedFile file in files)
+                {
+                    Assert.That(File.ReadAllBytes(Path.Combine(copy, file.path)), Is.EqualTo(File.ReadAllBytes(Path.Combine(source, file.path))), file.path);
+                }
+
+                Assert.That(File.ReadAllText(Path.Combine(copy, ContentBuildInfo.FILE_NAME)), Is.EqualTo(json));
+
+                // Complete: kept as it is.
+                string first = Path.Combine(copy, files[0].path);
+                System.DateTime written = File.GetLastWriteTimeUtc(first);
+                yield return Wait(ShippedDownload.FetchAsync(url, copy, files, json));
+                Assert.That(File.GetLastWriteTimeUtc(first), Is.EqualTo(written));
+
+                // Incomplete, as after an interrupted download: downloaded again.
+                File.Delete(first);
+                yield return Wait(ShippedDownload.FetchAsync(url, copy, files, json));
+                Assert.That(File.Exists(first), Is.True);
+            }
+            finally
+            {
+                if (Directory.Exists(copy))
+                {
+                    Directory.Delete(copy, true);
+                }
+            }
+        }
+
+        private static IEnumerator Wait(Awaitable awaitable)
+        {
+            while (!awaitable.IsCompleted)
+            {
+                yield return null;
+            }
+
+            awaitable.GetAwaiter().GetResult();
+        }
+
 #if UNITY_EDITOR || DEBUG
         // The Loaded Content window reads only this snapshot, in Play mode and from development players.
         [UnityTest]

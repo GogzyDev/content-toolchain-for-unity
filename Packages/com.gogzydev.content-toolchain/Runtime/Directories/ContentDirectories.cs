@@ -94,7 +94,7 @@ namespace ContentToolchain
             s_PendingPlan = null;
             if (plan != null)
             {
-                Run(plan);
+                await RunAsync(plan);
             }
 
             await WaitUntilReadyAsync();
@@ -272,7 +272,8 @@ namespace ContentToolchain
             }
             else
             {
-                Run(plan);
+                // Without downloads it never waits, so it finishes here, before the first scene's Awake.
+                _ = RunAsync(plan);
             }
         }
 
@@ -307,7 +308,7 @@ namespace ContentToolchain
             return path.Contains("://") ? path : Path.GetFullPath(path);
         }
 
-        private static void Run(ContentStartupPlan plan)
+        private static async Awaitable RunAsync(ContentStartupPlan plan)
         {
             int total = plan.ShippedDirectories.Count + plan.ScanFolders.Count;
             int done = 0;
@@ -315,6 +316,19 @@ namespace ContentToolchain
             {
                 try
                 {
+                    if (shipped.Download != null)
+                    {
+                        long size = 0;
+                        foreach (ContentRuntimeSettings.ShippedFile file in shipped.Download.Files)
+                        {
+                            size += file.size;
+                        }
+
+                        int before = done;
+                        await ShippedDownload.FetchAsync(shipped.Download.Url, shipped.Path, shipped.Download.Files, shipped.Download.BuildInfoJson,
+                            bytes => s_Progress = (before + (size > 0 ? bytes / (float)size : 1f)) / total);
+                    }
+
                     Register(shipped.Path, ContentDirectorySource.Shipped, shipped.Info, out string skipped);
                     if (skipped != null)
                     {
@@ -325,6 +339,13 @@ namespace ContentToolchain
                 {
                     s_Errors.Add(e.Message);
                     Debug.LogError(e.Message);
+                }
+                catch (Exception e)
+                {
+                    // Such as storage full while downloading: report it and go on, so startup still becomes ready.
+                    string message = $"Content Toolchain: can't register the shipped content directory '{shipped.Path}': {e.Message}";
+                    s_Errors.Add(message);
+                    Debug.LogError(message);
                 }
 
                 s_Progress = ++done / (float)total;
