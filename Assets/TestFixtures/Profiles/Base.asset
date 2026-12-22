@@ -16,14 +16,29 @@ MonoBehaviour:
   m_ContentTypes:
   - m_Script: {fileID: 11500000, guid: cac5355cb5ee7f95eb647748b1c9703d, type: 3}
     m_Mode: 0
-  - m_Script: {fileID: 11500000, guid: bec0eec8b1ead8a628751f4538ef9fbb, type: 3}
-    m_Mode: 1
+    m_KeyPath: 
+    m_ValuePaths: []
   - m_Script: {fileID: 11500000, guid: 79c72afcfcaee6be5a6dcebb6cdd9c91, type: 3}
     m_Mode: 0
+    m_KeyPath: 
+    m_ValuePaths: []
+  - m_Script: {fileID: 11500000, guid: b6c4910103de6ec70a10c3e443cb3fed, type: 3}
+    m_Mode: 0
+    m_KeyPath: 
+    m_ValuePaths: []
+  - m_Script: {fileID: 11500000, guid: bec0eec8b1ead8a628751f4538ef9fbb, type: 3}
+    m_Mode: 1
+    m_KeyPath: 
+    m_ValuePaths:
+    - category
+    - damage
   m_IncludeRules:
   - rid: 9010607107539730623
-  m_ExcludeRules:
-  - rid: 9010607107539730624
+  m_ExcludeRules: []
+  m_OutputPath: Builds/Content/{Platform}/{Name}
+  m_Compression: 3
+  m_UseArchive: 1
+  m_WriteTypeTrees: 1
   references:
     version: 2
     RefIds:
@@ -34,10 +49,3 @@ MonoBehaviour:
         m_Folders:
         - m_Folder: {fileID: 102900000, guid: 288050c5e6112ee58946a67d8741aeb4, type: 3}
         m_IncludeSubfolders: 1
-    - rid: 9010607107539730624
-      type: {class: LabelsRule, ns: ContentToolchain, asm: ContentToolchain.Editor}
-      data:
-        m_OnlyTypes: []
-        m_Labels:
-        - ct-weapon
-        m_Match: 0

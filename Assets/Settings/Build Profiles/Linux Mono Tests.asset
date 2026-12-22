@@ -55,3 +55,25 @@ MonoBehaviour:
         m_RemoteDeviceUsername: 
         m_RemoteDeviceExports: 
         m_PathOnRemoteDevice: 
+--- !u!114 &883571272279949144
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d086fde8ab368611b866dfd04bdf5e0, type: 3}
+  m_Name: ContentPlayerLink
+  m_EditorClassIdentifier: ContentToolchain.Editor::ContentToolchain.ContentPlayerLink
+  m_Profiles:
+  - m_Profile: {fileID: 11400000, guid: 211046e1b64ced7e5bdc1f5aaff05587, type: 2}
+    m_Mode: 0
+  - m_Profile: {fileID: 11400000, guid: 8e715aca7baa50d9382ab614df539315, type: 2}
+    m_Mode: 1
+  m_OverrideScanFolders: 1
+  m_ScanFolders:
+  - '{GameFolder}/../../Content/StandaloneLinux64/DLC'
+  m_OverrideCompatibility: 0
+  m_Compatibility: 0

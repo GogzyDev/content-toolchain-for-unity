@@ -7,8 +7,8 @@ namespace ContentToolchain.Tests
     /// <summary>The batchmode arguments CI scripts depend on: picking profiles and refusing a wrong command line.</summary>
     internal sealed class CommandLineTests
     {
-        // The fixtures have one saved profile, Assets/TestFixtures/Profiles/Base.asset.
-        [TestCase(new string[0], 1, null, TestName = "CommandLine_NoProfiles_UsesEveryProfile")]
+        // The fixtures have two saved profiles, Base and Dlc, in Assets/TestFixtures/Profiles.
+        [TestCase(new string[0], 2, null, TestName = "CommandLine_NoProfiles_UsesEveryProfile")]
         [TestCase(new[] { "-contentProfiles", "base", "-warningsAsErrors" }, 1, null, TestName = "CommandLine_ProfileByName_IsPicked")]
         [TestCase(new[] { "-contentProfiles" }, -1, "needs a value", TestName = "CommandLine_ProfilesWithoutValue_IsRefused")]
         [TestCase(new[] { "-contentProfiles", "-quit" }, -1, "needs a value", TestName = "CommandLine_ProfilesFollowedByOption_IsRefused")]

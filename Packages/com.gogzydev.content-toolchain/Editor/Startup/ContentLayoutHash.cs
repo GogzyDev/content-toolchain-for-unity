@@ -29,7 +29,7 @@ namespace ContentToolchain
 
             var names = new HashSet<string>(CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies).Select(a => a.name));
             var layout = new StringBuilder();
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies().Where(a => names.Contains(a.GetName().Name)).OrderBy(a => a.GetName().Name, StringComparer.Ordinal))
+            foreach (Assembly assembly in UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies().Where(a => names.Contains(a.GetName().Name)).OrderBy(a => a.GetName().Name, StringComparer.Ordinal))
             {
                 foreach (Type type in Types(assembly).Where(IsSerialized).OrderBy(t => t.FullName, StringComparer.Ordinal))
                 {

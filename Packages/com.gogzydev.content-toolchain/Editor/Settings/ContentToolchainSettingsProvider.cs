@@ -83,42 +83,7 @@ namespace ContentToolchain
             compatibilityField.RegisterValueChangedCallback(change => settings.Compatibility = (ContentCompatibilityMode)change.newValue);
             root.Add(compatibilityField);
 
-            var scanFolders = settings.ScanFolders.ToList();
-            var scanList = new ListView(scanFolders, -1, () => new TextField { isDelayed = true }, (element, i) =>
-            {
-                var field = (TextField)element;
-                field.SetValueWithoutNotify(scanFolders[i]);
-                field.userData = i;
-            })
-            {
-                headerTitle = "Scan Folders",
-                showFoldoutHeader = true,
-                showAddRemoveFooter = true,
-                reorderable = true,
-                showBoundCollectionSize = false,
-                virtualizationMethod = CollectionVirtualizationMethod.DynamicHeight,
-                tooltip = "Folders whose content directories register after the shipped ones, in this order (alphabetical within a folder). Use {GameFolder} and {PersistentData}; missing folders are skipped. Directories that fail are skipped with a warning.",
-            };
-            scanList.RegisterCallback<ChangeEvent<string>>(change =>
-            {
-                if (change.target is TextField field && field.userData is int i && i < scanFolders.Count)
-                {
-                    scanFolders[i] = change.newValue;
-                    settings.SetScanFolders(scanFolders);
-                }
-            });
-            scanList.itemsAdded += added =>
-            {
-                foreach (int i in added)
-                {
-                    scanFolders[i] = "{PersistentData}/Mods";
-                }
-
-                settings.SetScanFolders(scanFolders);
-                scanList.RefreshItems();
-            };
-            scanList.itemsRemoved += _ => EditorApplication.delayCall += () => settings.SetScanFolders(scanFolders);
-            scanList.itemIndexChanged += (_, _) => settings.SetScanFolders(scanFolders);
+            var scanList = new ScanFolderList(settings.ScanFolders, settings.SetScanFolders);
             root.Add(scanList);
         }
     }

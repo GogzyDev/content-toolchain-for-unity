@@ -46,15 +46,16 @@ namespace ContentToolchain
         }
 
         /// <summary>
-        /// Builds <paramref name="profiles"/> for one target. Nothing is built when a check finds an error or a
+        /// Builds <paramref name="profiles"/> for the active build target, with the scripts compiled for the active build
+        /// profile, so the content matches the players built from it. To build for another target or profile, activate it
+        /// first and wait for the scripts to compile (<c>ContentPlayerBuild.SwitchAndBuildContent</c> does both). Nothing is built when a check finds an error or a
         /// <see cref="ContentBuildEvents.BuildStarting"/> handler stops the build. Problems are logged and in the result.
         /// </summary>
         public static ContentBuildResult Build(IReadOnlyList<ContentProfile> profiles, ContentBuildOptions options = null)
         {
             options ??= new ContentBuildOptions();
             profiles = (profiles ?? Array.Empty<ContentProfile>()).Where(p => p != null).Distinct().ToList();
-            BuildTarget original = EditorUserBuildSettings.activeBuildTarget;
-            BuildTarget target = options.BuildTarget ?? original;
+            BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
             var result = new ContentBuildResult(target);
             Stopwatch clock = Stopwatch.StartNew();
 
@@ -65,35 +66,21 @@ namespace ContentToolchain
                 return Finish(result, "Nothing was built.", clock);
             }
 
-            bool switched = false;
-            try
-            {
-                if (target != original)
-                {
-                    if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(target), target))
-                    {
-                        result.Problem(CheckSeverity.Error, $"Switching to {target} failed. Install its build support module in Unity Hub, or build for another target.");
-                        return Finish(result, "Nothing was built.", clock);
-                    }
-
-                    switched = true;
-                }
-
-                Run(profiles, options, target, result);
-            }
-            finally
-            {
-                if (switched)
-                {
-                    EditorUserBuildSettings.SwitchActiveBuildTarget(BuildPipeline.GetBuildTargetGroup(original), original);
-                }
-            }
+            Run(profiles, options, target, result);
 
             int built = result.Profiles.Count(p => p.Succeeded);
             string message = result.Profiles.Count == 0
                 ? "Nothing was built."
                 : $"Built {built} of {result.Profiles.Count} content profile(s) for {target}.";
             return Finish(result, message, clock);
+        }
+
+        /// <summary>A failed build that never started, logged and reported like any other; for callers that refuse early.</summary>
+        internal static ContentBuildResult Refuse(string message)
+        {
+            var result = new ContentBuildResult(EditorUserBuildSettings.activeBuildTarget);
+            result.Problem(CheckSeverity.Error, message);
+            return Finish(result, "Nothing was built.", Stopwatch.StartNew());
         }
 
         private static string Refusal(IReadOnlyList<ContentProfile> profiles)
@@ -111,6 +98,12 @@ namespace ContentToolchain
             if (EditorApplication.isCompiling || BuildPipeline.isBuildingPlayer)
             {
                 return "Content can't be built while scripts compile or another build runs. Wait for it to finish and build again.";
+            }
+
+            if (!ScriptingDefines.AreCompiled)
+            {
+                string difference = ScriptingDefines.Difference(ScriptingDefines.Compiled, ScriptingDefines.Current());
+                return $"Content can't be built yet: the scripting defines changed since the scripts were compiled (they were compiled {difference}), and content is serialized with the compiled scripts. Wait for the scripts to compile, then build again.";
             }
 
             return null;
@@ -202,9 +195,10 @@ namespace ContentToolchain
 
         private static void BuildAll(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, ContentBuildOptions options, BuildTarget target, ContentBuildResult result)
         {
+            HashSet<string> shippedWith = ShippedWith(profiles, options);
             if (options.PredictDuplicates)
             {
-                PredictDuplicates(profiles, roots, target, result);
+                PredictDuplicates(profiles, roots, target, shippedWith, result);
             }
 
             // Unity's build unloads assets, profiles included, so building works from copies of their settings.
@@ -219,7 +213,7 @@ namespace ContentToolchain
                 }
             }
 
-            result.SetDuplicates(FindDuplicates(built.Select(b => (b.ProfileGuid, b.BuildName, (IReadOnlyDictionary<string, string>)b.Assets.ToDictionary(a => a, a => (string)null))).ToList(), target));
+            result.SetDuplicates(FindDuplicates(built.Select(b => (b.ProfileGuid, b.BuildName, (IReadOnlyDictionary<string, string>)b.Assets.ToDictionary(a => a, a => (string)null))).ToList(), target, shippedWith));
             Report(result, result.Duplicates, "ship", exact: true);
         }
 
@@ -252,7 +246,7 @@ namespace ContentToolchain
             return roots.Distinct().ToList();
         }
 
-        private static void PredictDuplicates(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, BuildTarget target, ContentBuildResult result)
+        private static void PredictDuplicates(IReadOnlyList<ContentProfile> profiles, Dictionary<ContentProfile, List<string>> roots, BuildTarget target, HashSet<string> shippedWith, ContentBuildResult result)
         {
             TypeDB playerTypes = DependencyPrediction.IsExact ? DependencyPrediction.CompilePlayerTypes(target) : null;
             var notes = new HashSet<string>();
@@ -274,18 +268,38 @@ namespace ContentToolchain
                 result.Problem(CheckSeverity.Warning, note);
             }
 
-            result.SetPredicted(FindDuplicates(predicted, target), exact);
+            result.SetPredicted(FindDuplicates(predicted, target, shippedWith), exact);
             Report(result, result.PredictedDuplicates, exact ? "would ship" : "may ship", exact);
         }
 
-        // Compares the given directories with each other and with the last builds of other profiles for the target.
-        private static List<ContentDuplicate> FindDuplicates(IReadOnlyList<(string ProfileGuid, string BuildName, IReadOnlyDictionary<string, string> Assets)> directories, BuildTarget target)
+        // The GUIDs of the profiles whose last builds ship with these: the given ones, those linked to the same players,
+        // or null (every profile built for the target) when nothing links them.
+        private static HashSet<string> ShippedWith(IReadOnlyList<ContentProfile> profiles, ContentBuildOptions options)
+        {
+            IEnumerable<ContentProfile> others = options.ShippedWith;
+            if (others == null)
+            {
+                var linked = new HashSet<ContentProfile>(profiles);
+                List<ContentPlayerLink> links = ContentPlayerLink.FindAll().Select(p => p.Link).Where(l => l != null && l.Profiles.Any(e => linked.Contains(e.Profile))).ToList();
+                if (links.Count == 0)
+                {
+                    return null;
+                }
+
+                others = links.SelectMany(l => l.Profiles.Select(e => e.Profile));
+            }
+
+            return new HashSet<string>(others.Where(p => p != null).Select(GuidOf));
+        }
+
+        // Compares the given directories with each other and with the last builds of the profiles they ship with.
+        private static List<ContentDuplicate> FindDuplicates(IReadOnlyList<(string ProfileGuid, string BuildName, IReadOnlyDictionary<string, string> Assets)> directories, BuildTarget target, HashSet<string> shippedWith)
         {
             var all = directories.ToList();
             // A previous build with a build name being built now is the same directory: they replace each other, never ship together.
             var included = new HashSet<string>(directories.Select(d => d.ProfileGuid));
             var names = new HashSet<string>(directories.Select(d => d.BuildName), StringComparer.OrdinalIgnoreCase);
-            foreach (ContentBuildHistory.Entry entry in ContentBuildHistory.LoadAll(target).Where(e => !included.Contains(e.ProfileGuid) && !names.Contains(e.BuildName)))
+            foreach (ContentBuildHistory.Entry entry in ContentBuildHistory.LoadAll(target).Where(e => !included.Contains(e.ProfileGuid) && !names.Contains(e.BuildName) && (shippedWith == null || shippedWith.Contains(e.ProfileGuid))))
             {
                 all.Add((entry.ProfileGuid, entry.BuildName, entry.Assets.ToDictionary(a => a, a => (string)null)));
             }
@@ -381,7 +395,15 @@ namespace ContentToolchain
                 DeleteFolder(output);
                 Directory.Move(building, output);
 
-                List<string> assets = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(p => DependencyPrediction.IsContent(p) && !GeneratedAssets.Contains(p)).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
+                List<string> sources = report.contentSummary.assetStats.Select(s => s.sourceAssetPath).Where(DependencyPrediction.IsContent).Distinct().OrderBy(p => p, StringComparer.Ordinal).ToList();
+                List<string> assets = sources.Where(p => !GeneratedAssets.Contains(p)).ToList();
+                var unreadable = new List<string>();
+                List<string> managedTypes = ManagedReferenceTypes.In(sources, unreadable);
+                if (unreadable.Count > 0)
+                {
+                    result.Problem(CheckSeverity.Warning, $"{unreadable.Count} asset(s) are saved in binary, so their [SerializeReference] types can't be read and players don't preserve them from code stripping: {string.Join(", ", unreadable.Take(k_MaxListed))}. Save them as text (Project Settings > Editor > Asset Serialization > Force Text), or preserve the types with [Preserve] or link.xml.", profile.Name, profile.Guid);
+                }
+
                 List<string> files = Directory.GetFiles(output, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(output, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList();
                 long size = files.Sum(f => new FileInfo(Path.Combine(output, f)).Length);
                 built.Finish(true, $"Built {roots.Count} root(s), {EditorUtility.FormatBytes(size)}, into {ContentOutputPath.ForDisplay(output)}.", assets, files, size, clock.Elapsed);
@@ -396,6 +418,7 @@ namespace ContentToolchain
                         BuildTarget = target.ToString(),
                         OutputFolder = output,
                         Assets = assets,
+                        ManagedReferenceTypes = managedTypes,
                     });
                 }
 
@@ -459,7 +482,7 @@ namespace ContentToolchain
         private static void WriteBuildInfo(Snapshot profile, BuildTarget target, string folder)
         {
             string packageVersion = PackageInfo.FindForAssembly(typeof(ContentBuilder).Assembly)?.version ?? "unknown";
-            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow, ContentLayoutHash.Compute());
+            var info = new ContentBuildInfo(profile.BuildName, target.ToString(), Application.unityVersion, packageVersion, profile.WriteTypeTrees, profile.Compression.ToString(), profile.Guid, DateTime.UtcNow, ContentLayoutHash.Compute(), ScriptingDefines.Compiled);
             File.WriteAllText(Path.Combine(folder, ContentBuildInfo.FILE_NAME), info.ToJson());
         }
 

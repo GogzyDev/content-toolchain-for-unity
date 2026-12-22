@@ -28,10 +28,12 @@ namespace ContentToolchain
         [SerializeField] private string m_ProfileGuid;
         [SerializeField] private string m_BuiltAt;
         [SerializeField] private string m_LayoutHash;
+        [SerializeField] private string[] m_ScriptingDefines = System.Array.Empty<string>();
 
-        internal ContentBuildInfo(string buildName, string buildTarget, string unityVersion, string packageVersion, bool writeTypeTrees, string compression, string profileGuid, DateTime builtAt, string layoutHash)
+        internal ContentBuildInfo(string buildName, string buildTarget, string unityVersion, string packageVersion, bool writeTypeTrees, string compression, string profileGuid, DateTime builtAt, string layoutHash, string[] scriptingDefines)
         {
             m_LayoutHash = layoutHash;
+            m_ScriptingDefines = scriptingDefines ?? System.Array.Empty<string>();
             m_BuildName = buildName;
             m_BuildTarget = buildTarget;
             m_UnityVersion = unityVersion;
@@ -68,6 +70,12 @@ namespace ContentToolchain
 
         /// <summary>A hash of the serialized layout of the project's runtime types when it was built.</summary>
         public string LayoutHash => m_LayoutHash;
+
+        /// <summary>
+        /// The project's own scripting defines the content's scripts were compiled with (player settings and build profile),
+        /// sorted. A player built with other defines may have other serialized fields, so it doesn't ship this content.
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<string> ScriptingDefines => m_ScriptingDefines ?? System.Array.Empty<string>();
 
         /// <summary>The GUID of the content profile it was built from.</summary>
         public string ProfileGuid => m_ProfileGuid;

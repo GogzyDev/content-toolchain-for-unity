@@ -24,6 +24,9 @@ namespace ContentToolchain
             public string BuildTarget;
             public string OutputFolder;
             public List<string> Assets = new List<string>();
+
+            /// <summary>The <c>[SerializeReference]</c> types the directory's data uses, as "assembly|namespace|class", for stripping safety.</summary>
+            public List<string> ManagedReferenceTypes = new List<string>();
         }
 
         public static void Save(Entry entry)

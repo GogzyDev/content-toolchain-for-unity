@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Build.Profile;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -14,8 +15,10 @@ namespace ContentToolchain
     /// Gives every player build the Content Toolchain settings and the list of content directories it ships: a
     /// <see cref="ContentRuntimeSettings"/> asset, generated before the build and preloaded for that build only, so the
     /// player starts its content before the first scene. Shipped directories are refused here, at build time, when they
-    /// were built for another target or Unity version. The project's own preloaded assets are restored afterwards, also
-    /// when the build fails.
+    /// were built for another target or Unity version. They're the ones copied into the project's StreamingAssets content
+    /// folder by hand and those the build profile ships (<see cref="PlayerContentShipping"/>); the build profile can
+    /// override the scan folders and Content Compatibility. The project's own preloaded assets are restored afterwards,
+    /// also when the build fails.
     /// </summary>
     internal sealed class RuntimeSettingsBuild : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
@@ -30,11 +33,15 @@ namespace ContentToolchain
             Restore();
             BuildTarget target = report.summary.platform;
             ContentToolchainSettings settings = ContentToolchainSettings.instance;
-            List<ContentRuntimeSettings.ShippedDirectory> shipped = FindShipped(Path.Combine(Application.streamingAssetsPath, settings.StreamingAssetsFolder), target, settings.Compatibility);
+            BuildProfile profile = BuildProfile.GetActiveBuildProfile();
+            ContentCompatibilityMode compatibility = ContentPlayerLink.CompatibilityFor(profile);
+            string handCopied = Path.Combine(Application.streamingAssetsPath, settings.StreamingAssetsFolder);
+            IEnumerable<string> directories = Directory.Exists(handCopied) ? Directory.GetDirectories(handCopied) : Enumerable.Empty<string>();
+            List<ContentRuntimeSettings.ShippedDirectory> shipped = FindShipped(directories.Select(d => (Path.GetFileName(d), d)).Concat(PlayerContentShipping.Current.Select(s => (s.BuildName, s.Folder))), target, compatibility);
 
             ContentRuntimeSettings runtime = ScriptableObject.CreateInstance<ContentRuntimeSettings>();
             runtime.name = k_AssetName;
-            runtime.Initialize(settings.StreamingAssetsFolder, settings.StartupMode, settings.Compatibility, settings.ScanFolders, shipped, target.ToString(), ContentLayoutHash.Compute());
+            runtime.Initialize(settings.StreamingAssetsFolder, settings.StartupMode, compatibility, ContentPlayerLink.ScanFoldersFor(profile), shipped, target.ToString(), ContentLayoutHash.Compute());
             GeneratedAssets.Save(new Object[] { runtime });
 
             s_PreviousPreloaded = PlayerSettings.GetPreloadedAssets();
@@ -50,19 +57,15 @@ namespace ContentToolchain
         }
 
         /// <summary>
-        /// The content directories in <paramref name="folder"/>, alphabetically; throws when one doesn't fit the build,
-        /// and warns about those <paramref name="compatibility"/> lets through.
+        /// The content directories among <paramref name="directories"/> (their name under the player's StreamingAssets
+        /// content folder, and where they are now), by name; throws when one doesn't fit the build, and warns about
+        /// those <paramref name="compatibility"/> lets through. Folders without build info are skipped.
         /// </summary>
-        internal static List<ContentRuntimeSettings.ShippedDirectory> FindShipped(string folder, BuildTarget target, ContentCompatibilityMode compatibility)
+        internal static List<ContentRuntimeSettings.ShippedDirectory> FindShipped(IEnumerable<(string Name, string Folder)> directories, BuildTarget target, ContentCompatibilityMode compatibility)
         {
             var shipped = new List<ContentRuntimeSettings.ShippedDirectory>();
-            if (!Directory.Exists(folder))
-            {
-                return shipped;
-            }
-
             var problems = new List<string>();
-            foreach (string directory in Directory.GetDirectories(folder).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+            foreach ((string name, string directory) in directories.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
             {
                 string file = Path.Combine(directory, ContentBuildInfo.FILE_NAME);
                 if (!File.Exists(file))
@@ -86,7 +89,7 @@ namespace ContentToolchain
                     continue;
                 }
 
-                shipped.Add(new ContentRuntimeSettings.ShippedDirectory { relativePath = Path.GetFileName(directory), buildInfoJson = json });
+                shipped.Add(new ContentRuntimeSettings.ShippedDirectory { relativePath = name, buildInfoJson = json });
             }
 
             if (problems.Count > 0)

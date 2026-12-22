@@ -49,7 +49,7 @@ namespace ContentToolchain.Tests
 
         private static ContentBuildInfo Info(string target, string unityVersion, bool typeTrees, string layoutHash)
         {
-            return new ContentBuildInfo("Dlc", target, unityVersion, "1.0.0", typeTrees, "LZ4Runtime", "guid", DateTime.UtcNow, layoutHash);
+            return new ContentBuildInfo("Dlc", target, unityVersion, "1.0.0", typeTrees, "LZ4Runtime", "guid", DateTime.UtcNow, layoutHash, null);
         }
     }
 }

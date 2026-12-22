@@ -16,6 +16,7 @@ namespace ContentToolchain
     internal static partial class PlayModeStartup
     {
         private const string k_OverrideKey = "ContentToolchain.PlayModeDirectories";
+        private const string k_OverrideScanKey = "ContentToolchain.PlayModeScanFolders";
 
         /// <summary>The build target whose content the editor loads: its own desktop platform.</summary>
         public static BuildTarget EditorTarget => Application.platform switch
@@ -26,17 +27,20 @@ namespace ContentToolchain
         };
 
         /// <summary>
-        /// Makes the next Play mode sessions register exactly <paramref name="directories"/>, as shipped directories,
-        /// whatever the user's settings say; for tests. Lasts until <see cref="ClearOverride"/> or the editor closes.
+        /// Makes the next Play mode sessions register exactly <paramref name="directories"/>, as shipped directories, and
+        /// then the directories in <paramref name="scanFolders"/>, whatever the user's settings say; for tests. Lasts until
+        /// <see cref="ClearOverride"/> or the editor closes.
         /// </summary>
-        internal static void SetOverride(IEnumerable<string> directories)
+        internal static void SetOverride(IEnumerable<string> directories, IEnumerable<string> scanFolders = null)
         {
             SessionState.SetString(k_OverrideKey, string.Join("\n", directories));
+            SessionState.SetString(k_OverrideScanKey, string.Join("\n", scanFolders ?? new string[0]));
         }
 
         internal static void ClearOverride()
         {
             SessionState.EraseString(k_OverrideKey);
+            SessionState.EraseString(k_OverrideScanKey);
         }
 
         /// <summary>The profiles with no content build for the editor's platform in their output folder.</summary>
@@ -97,6 +101,8 @@ namespace ContentToolchain
                 {
                     plan.ShippedDirectories.Add(new ContentStartupPlan.Shipped(directory, null));
                 }
+
+                plan.ScanFolders.AddRange(SessionState.GetString(k_OverrideScanKey, string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries));
 
                 ContentDirectories.Begin(plan);
                 return;

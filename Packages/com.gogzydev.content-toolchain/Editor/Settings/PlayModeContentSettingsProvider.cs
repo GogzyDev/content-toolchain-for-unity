@@ -50,7 +50,14 @@ namespace ContentToolchain
             var build = new Button { text = "Build Missing Content" }.WithClass("ct-hidden");
             build.clicked += () => EditorApplication.delayCall += () =>
             {
-                ContentBuilder.Build(PlayModeStartup.MissingBuilds(settings.Profiles()), new ContentBuildOptions { BuildTarget = PlayModeStartup.EditorTarget });
+                // Content builds for the active target only, with the scripts compiled for it.
+                if (EditorUserBuildSettings.activeBuildTarget != PlayModeStartup.EditorTarget)
+                {
+                    EditorUtility.DisplayDialog("Build Missing Content", $"Play mode loads content built for {PlayModeStartup.EditorTarget}, and the active platform is {EditorUserBuildSettings.activeBuildTarget}. Switch to a {PlayModeStartup.EditorTarget} build profile in File > Build Profiles, then build again.", "OK");
+                    return;
+                }
+
+                ContentBuilder.Build(PlayModeStartup.MissingBuilds(settings.Profiles()));
                 Refresh();
             };
 

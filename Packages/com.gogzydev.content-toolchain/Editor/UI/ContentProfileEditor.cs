@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build.Profile;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
 
@@ -69,6 +70,9 @@ namespace ContentToolchain
             buttons.Add(m_ShowOutput);
             root.Add(buttons);
 
+            root.Add(Section("Players", "The player build profiles that build this content before themselves or ship it."));
+            root.Add(Players((ContentProfile)target));
+
             root.Add(Section("Checks"));
             m_Issues = new VisualElement().WithClass("ct-issues");
             root.Add(m_Issues);
@@ -94,6 +98,42 @@ namespace ContentToolchain
 
             Refresh();
             return root;
+        }
+
+        // Links are edited in each build profile's Content section; without it, they're edited here.
+        private static VisualElement Players(ContentProfile profile)
+        {
+            var players = new VisualElement().WithClass("ct-players");
+            if (BuildProfileSection.IsAvailable)
+            {
+                List<(BuildProfile Profile, ContentBuildMode Mode)> linked = ContentPlayerLink.PlayersOf(profile);
+                foreach ((BuildProfile player, ContentBuildMode mode) in linked)
+                {
+                    players.Add(new Label($"{player.name}: {LinkModeField.Label(mode)}"));
+                }
+
+                players.Add(new Label((linked.Count == 0 ? "No player links it. " : string.Empty) + "Link it in a build profile's Content section (File > Build Profiles).").WithClass("ct-section__description"));
+                return players;
+            }
+
+            List<(BuildProfile Profile, ContentPlayerLink Link)> all = ContentPlayerLink.FindAll();
+            if (all.Count == 0)
+            {
+                players.Add(new Label("The project has no build profile assets. Create one in File > Build Profiles to link content to its players.").WithClass("ct-section__description"));
+            }
+
+            foreach ((BuildProfile player, ContentPlayerLink link) in all)
+            {
+                players.Add(new LinkModeField(player.name, link != null ? link.ModeOf(profile) : null, mode =>
+                {
+                    if (mode != null || ContentPlayerLink.Of(player) != null)
+                    {
+                        ContentPlayerLink.GetOrAdd(player).SetMode(profile, mode);
+                    }
+                }));
+            }
+
+            return players;
         }
 
         private static VisualElement Section(string title, string description = null)

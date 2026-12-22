@@ -11,21 +11,16 @@ using UnityEngine.TestTools;
 namespace ContentToolchain.Tests
 {
     /// <summary>
-    /// Built content in Play mode and in a player: startup registers the shipped Base directory before the tests, the
-    /// loaders find roots and indexed content and follow a DLC registered at runtime (overriding a base key), a root's
-    /// scene loads by id, and a directory built for another player is refused with a clear message.
-    /// <c>BuiltFixtures</c>, in the editor tests, builds the fixtures before the run and removes them after.
+    /// Built content in Play mode and in a player: startup registers the shipped Base directory and the separately built
+    /// Dlc from a scan folder before the tests, the loaders find roots (with a managed reference code stripping must keep)
+    /// and indexed content and follow the Dlc as it comes and goes (overriding a base key), a root's scene loads by id,
+    /// and a directory built for another player is refused with a clear message. <c>BuiltFixtures</c>, in the editor
+    /// tests, builds the fixtures before the run; a player test run ships them through its build profile's link.
     /// </summary>
-    /// <remarks>The DLC registers straight from StreamingAssets, which works on desktop; Android and WebGL need other paths.</remarks>
     [PrebuildSetup("ContentToolchain.Tests.BuiltFixtures")]
     [PostBuildCleanup("ContentToolchain.Tests.BuiltFixtures")]
     internal sealed class BuiltContentTests
     {
-        /// <summary>Where <c>BuiltFixtures</c> puts the Dlc directory, under StreamingAssets.</summary>
-        public const string DLC_FOLDER = "ContentToolchainTests";
-
-        private static string DlcPath => Path.Combine(Application.streamingAssetsPath, DLC_FOLDER, "Dlc");
-
         [UnitySetUp]
         public IEnumerator WaitForStartup()
         {
@@ -35,44 +30,57 @@ namespace ContentToolchain.Tests
             }
         }
 
-        [Test]
-        public void Startup_RegistersTheShippedDirectories()
+        // First, before other tests unregister and register the Dlc again.
+        [Test, Order(0)]
+        public void Startup_RegistersTheShippedAndScannedDirectories()
         {
             Assert.That(ContentDirectories.Errors, Is.Empty);
             Assert.That(ContentDirectories.UsesProjectContent, Is.False);
-            ContentDirectory shipped = ContentDirectories.Find("Base");
-            Assert.That(shipped, Is.Not.Null);
-            Assert.That(shipped.Source, Is.EqualTo(ContentDirectorySource.Shipped));
+            Assert.That(ContentDirectories.Find("Base")?.Source, Is.EqualTo(ContentDirectorySource.Shipped));
+            Assert.That(ContentDirectories.Find("Dlc")?.Source, Is.EqualTo(ContentDirectorySource.Scanned));
         }
 
         [Test]
-        public void Loaders_FindContent_AndFollowADlcRegisteredAtRuntime()
+        public void Loaders_FindContent_AndFollowTheDlcAsItComesAndGoes()
         {
-            using var items = new ContentLoader<FixtureItem>();
-            using var weapons = new IndexedContentLoader<FixtureWeapon>();
-            Assert.That(items.Roots.Select(r => r.name), Is.EqualTo(new[] { "Item_A", "Item_B" }));
-            Assert.That(weapons.Count, Is.EqualTo(3));
-            Assert.That(weapons.Load("axe").damage, Is.EqualTo(12));
-            Assert.That(weapons.Where<WeaponCategory, int>("category", "damage", (c, d) => c == WeaponCategory.Melee && d > 10).Select(e => e.GetValue<string>("weaponId")), Is.EqualTo(new[] { "axe" }));
-
-            bool changed = false;
-            items.Changed += () => changed = true;
-            LogAssert.Expect(LogType.Warning, new Regex("the key 'axe' of FixtureWeapon is in both 'Base FixtureWeapon Index' and 'Dlc FixtureWeapon Index'"));
-            ContentDirectory dlc = ContentDirectories.Register(DlcPath);
+            ContentDirectory dlc = ContentDirectories.Find("Dlc");
+            Assert.That(dlc, Is.Not.Null);
+            string dlcPath = dlc.Path;
+            ContentDirectories.Unregister(dlc);
             try
             {
+                using var items = new ContentLoader<FixtureItem>();
+                using var weapons = new IndexedContentLoader<FixtureWeapon>();
+                Assert.That(items.Roots.Select(r => r.name), Is.EqualTo(new[] { "Item_A", "Item_B" }));
+                FixtureEffect effect = items.Roots.First().effect;
+                Assert.That(effect?.GetType().Name, Is.EqualTo("FixtureBurnEffect"), "a type only content references survives code stripping");
+                Assert.That(effect.Describe(), Is.EqualTo("burn 3"));
+                Assert.That(weapons.Count, Is.EqualTo(3));
+                Assert.That(weapons.Load("axe").damage, Is.EqualTo(12));
+                Assert.That(weapons.Where<WeaponCategory, int>("category", "damage", (c, d) => c == WeaponCategory.Melee && d > 10).Select(e => e.GetValue<string>("weaponId")), Is.EqualTo(new[] { "axe" }));
+
+                bool changed = false;
+                items.Changed += () => changed = true;
+                LogAssert.Expect(LogType.Warning, new Regex("the key 'axe' of FixtureWeapon is in both 'Base FixtureWeapon Index' and 'Dlc FixtureWeapon Index'"));
+                dlc = ContentDirectories.Register(dlcPath);
                 Assert.That(changed, Is.True);
                 Assert.That(items.Roots.Select(r => r.name), Is.EqualTo(new[] { "Item_A", "Item_B", "Item_Dlc" }));
                 Assert.That(weapons.Count, Is.EqualTo(3), "the Dlc's axe replaces the base one");
                 Assert.That(weapons.Load("axe").damage, Is.EqualTo(20));
+
+                ContentDirectories.Unregister(dlc);
+                dlc = null;
+                Assert.That(items.Roots.Select(r => r.name), Is.EqualTo(new[] { "Item_A", "Item_B" }));
+                Assert.That(weapons.Load("axe").damage, Is.EqualTo(12));
             }
             finally
             {
-                ContentDirectories.Unregister(dlc);
+                // Leave the Dlc registered, as startup did.
+                if (ContentDirectories.Find("Dlc") == null)
+                {
+                    ContentDirectories.Register(dlcPath);
+                }
             }
-
-            Assert.That(items.Roots.Select(r => r.name), Is.EqualTo(new[] { "Item_A", "Item_B" }));
-            Assert.That(weapons.Load("axe").damage, Is.EqualTo(12));
         }
 
         [UnityTest]
@@ -96,7 +104,8 @@ namespace ContentToolchain.Tests
             Directory.CreateDirectory(copy);
             try
             {
-                foreach (string file in Directory.GetFiles(DlcPath))
+                int registered = ContentDirectories.Registered.Count;
+                foreach (string file in Directory.GetFiles(ContentDirectories.Find("Dlc").Path))
                 {
                     File.Copy(file, Path.Combine(copy, Path.GetFileName(file)), true);
                 }
@@ -106,7 +115,7 @@ namespace ContentToolchain.Tests
 
                 var refused = Assert.Throws<ContentDirectoryException>(() => ContentDirectories.Register(copy));
                 Assert.That(refused.Message, Does.Contain("it was built for Switch").And.Contain("Build it for Standalone"));
-                Assert.That(ContentDirectories.Find("Dlc"), Is.Null);
+                Assert.That(ContentDirectories.Registered.Count, Is.EqualTo(registered));
             }
             finally
             {

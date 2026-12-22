@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Profile;
@@ -9,10 +10,12 @@ using UnityEditor.TestTools;
 namespace ContentToolchain.Tests
 {
     /// <summary>
-    /// Builds the test player from one of the project's committed build profiles (Linux Mono or IL2CPP), so player test
-    /// runs are repeatable and never change the active platform or player settings. A run picks the profile by storing
-    /// its asset path in <see cref="KEY"/>; without it the Test Framework builds as usual. Building from a profile makes
-    /// it the active one, so the previously active profile is restored after the build.
+    /// Builds the test player from one of the project's committed build profiles (Linux Mono or IL2CPP), the way a game
+    /// builds its players: the profile is activated, its linked content is built, and the player ships it. Runs are
+    /// repeatable and never change player settings. A run picks the profile by storing its asset path in
+    /// <see cref="KEY"/>; without it the Test Framework builds as usual. The player goes to
+    /// <c>Builds/TestPlayers/&lt;profile&gt;</c>, where the profiles' scan folder finds the separately built DLC. The
+    /// previously active profile is restored after the build.
     /// </summary>
     internal sealed class TestPlayerProfile : ITestPlayerBuildModifier, IPostprocessBuildWithReport
     {
@@ -32,13 +35,24 @@ namespace ContentToolchain.Tests
         BuildPlayerWithProfileOptions ITestPlayerBuildModifier.ModifyOptions(BuildPlayerWithProfileOptions playerOptions)
         {
             string path = SessionState.GetString(KEY, null);
-            if (!string.IsNullOrEmpty(path))
+            if (string.IsNullOrEmpty(path))
             {
-                playerOptions.buildProfile = AssetDatabase.LoadAssetAtPath<BuildProfile>(path);
-                s_PreviouslyActive = BuildProfile.GetActiveBuildProfile();
-                s_RestorePending = true;
+                return playerOptions;
             }
 
+            var profile = AssetDatabase.LoadAssetAtPath<BuildProfile>(path);
+            s_PreviouslyActive = BuildProfile.GetActiveBuildProfile();
+            s_RestorePending = true;
+            // The test profiles share their scripting defines, so switching between them needs no recompilation.
+            BuildProfile.SetActiveBuildProfile(profile);
+            ContentBuildResult content = ContentPlayerBuild.BuildContentFor(profile);
+            if (content != null && !content.Succeeded)
+            {
+                throw new InvalidOperationException($"The content of the test build profile '{profile.name}' wasn't built; the console says why.");
+            }
+
+            playerOptions.buildProfile = profile;
+            playerOptions.locationPathName = $"Builds/TestPlayers/{profile.name}/Player{System.IO.Path.GetExtension(playerOptions.locationPathName)}";
             return playerOptions;
         }
 
@@ -46,7 +60,7 @@ namespace ContentToolchain.Tests
         {
             if (s_RestorePending)
             {
-                // The profile becomes active when the build ends, after this callback: restore on the next editor update.
+                // The profile stays active until the build ends, after this callback: restore on the next editor update.
                 EditorApplication.delayCall += RestoreActiveProfile;
             }
         }

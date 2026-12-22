@@ -14,7 +14,8 @@ namespace ContentToolchain
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Content builds for the active target; Unity's own <c>-buildTarget</c> sets it. Both take
+    /// Content builds for the active target and build profile, with its scripts; Unity's own <c>-buildTarget</c> or
+    /// <c>-activeBuildProfile</c> sets them. Players with their content build with <see cref="ContentPlayerBuildCommandLine"/>. Both take
     /// <c>-contentProfiles &lt;names&gt;</c>, a comma-separated list of profiles by asset name or build name (all profiles
     /// when it's left out), and <c>-warningsAsErrors</c>, which fails on warnings too. <see cref="Build"/> also takes
     /// <c>-cleanBuildCache</c>. Other arguments are Unity's and are ignored.
