@@ -66,8 +66,8 @@ ContentDirectories.Unregister(dlc);
 - `Register` takes the folder a content build wrote: the one holding `ContentBuildInfo.json`. It throws
   `ContentDirectoryException` with the reason when the folder isn't a content build, doesn't fit the player, or its
   build name is already registered, and returns null when a `Registering` handler skipped it.
-- `Unregister` makes the loaders release what they loaded from the directory. Release your own `Loadable` references
-  to its content first.
+- `Unregister` makes the loaders release what they loaded from the directory, and destroys its objects at once.
+  Release your own `Loadable` references to its content first, and stop using objects from it.
 - `Registered` lists the registered directories, `Find(buildName)` finds one, and `Added` and `Removed` are raised as
   they come and go. The loaders follow these events by themselves.
 - Register from the first scene on, on the main thread, not from code-loading callbacks: startup must have run first.
