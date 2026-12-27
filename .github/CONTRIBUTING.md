@@ -127,6 +127,8 @@ Maintainers release by starting **Actions > Release** on `main`; it refuses a co
    tests), tags it `<version>` for OpenUPM and git URLs, and creates the GitHub Release from the changelog.
 3. The Documentation workflow builds the documentation site and publishes it to GitHub Pages.
 
+Pushes go over SSH with the `RELEASE_DEPLOY_KEY` deploy key. Version tags can't be moved or deleted.
+
 ## License
 
 By contributing, you agree that your contributions are licensed under the repository's MIT license.
