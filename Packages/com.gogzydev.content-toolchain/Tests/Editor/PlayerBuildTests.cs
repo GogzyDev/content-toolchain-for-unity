@@ -56,6 +56,17 @@ namespace ContentToolchain.Tests
             }
         }
 
+        [TestCase(BuildTarget.StandaloneLinux64, "{GameFolder}/DLC", false)]
+        [TestCase(BuildTarget.Android, "{PersistentData}/DLC", false)]
+        [TestCase(BuildTarget.Android, "{GameFolder}/DLC", true)]
+        [TestCase(BuildTarget.iOS, "{GameFolder}/DLC", true)]
+        [TestCase(BuildTarget.WebGL, "{PersistentData}/DLC", true)]
+        [TestCase(BuildTarget.WebGL, "", false)]
+        public void ScanFolders_ThatFindNothingOnThePlatform_AreReported(BuildTarget target, string folder, bool reported)
+        {
+            Assert.That(ScanFolderCheck.Problem(target, new[] { folder }) != null, Is.EqualTo(reported));
+        }
+
         [Test]
         public void PlayerBuild_ThatSkippedItsContentStep_FailsSayingHowToFixIt()
         {
