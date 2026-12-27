@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85665af8b9cc21f86a148a4744b184be, type: 3}
+  m_Name: MothCharm
+  m_EditorClassIdentifier: ContentToolchain.Samples.GettingStarted::ContentToolchain.Samples.GettingStarted.ItemDefinition
+  m_DisplayName: Moth Charm
+  m_Description: Moths circle it even in daylight. They say it remembers every flame it has seen.
+  m_Rarity: 2
+  m_Icon:
+    m_LoadableObjectId: {fileID: 21300000, loadable: 1, guid: 93b28f2f1b611093792db8df49ce62d4, type: 3}

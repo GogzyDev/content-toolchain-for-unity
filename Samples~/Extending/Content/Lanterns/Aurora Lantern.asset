@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96c2f646e540631caa4122e275ae0fa7, type: 3}
+  m_Name: Aurora Lantern
+  m_EditorClassIdentifier: ContentToolchain.Samples.Extending::ContentToolchain.Samples.Extending.FestivalLantern
+  m_Id: aurora-lantern
+  m_DisplayName: Aurora Lantern
+  m_Festival: frostfall
+  m_Light: {r: 0.43529412, g: 0.9411765, b: 0.7058824, a: 1}
+  m_Description: Its glass shifts green and violet in the cold.

@@ -1,0 +1,173 @@
+/* Lanternfall Festivals: lantern light on a night sky; no textures, so no art to import. */
+:root {
+    --fe-ink: rgb(234, 224, 204);
+    --fe-ink-dim: rgb(160, 150, 134);
+    --fe-ember: rgb(244, 172, 84);
+    --fe-panel: rgba(30, 26, 38, 0.92);
+    --fe-line: rgba(244, 172, 84, 0.25);
+}
+
+.fe-hidden {
+    display: none;
+}
+
+.fe-root {
+    flex-grow: 1;
+    padding: 48px 72px 32px 72px;
+    color: var(--fe-ink);
+    font-size: 18px;
+    background-color: rgb(12, 12, 22);
+}
+
+.fe-header {
+    flex-shrink: 0;
+    margin-bottom: 28px;
+}
+
+.fe-title {
+    font-size: 46px;
+    letter-spacing: 10px;
+    -unity-font-style: bold;
+    color: var(--fe-ember);
+}
+
+.fe-subtitle {
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--fe-ink-dim);
+}
+
+.fe-columns {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+}
+
+.fe-column {
+    width: 40%;
+    margin-right: 48px;
+}
+
+.fe-column--wide {
+    flex-grow: 1;
+    margin-right: 0;
+}
+
+.fe-heading {
+    flex-shrink: 0;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--fe-ember);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--fe-line);
+}
+
+.fe-hint {
+    flex-shrink: 0;
+    margin-bottom: 16px;
+    font-size: 16px;
+    color: var(--fe-ink-dim);
+    -unity-font-style: italic;
+    white-space: normal;
+}
+
+.fe-list {
+    flex-grow: 1;
+}
+
+.fe-card {
+    margin-bottom: 14px;
+    padding: 18px 20px;
+    background-color: var(--fe-panel);
+    border-left-width: 6px;
+    border-radius: 4px;
+}
+
+.fe-card--locked {
+    opacity: 0.8;
+}
+
+.fe-card__title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.fe-card__meta {
+    margin: 2px 0 10px 0;
+    font-size: 15px;
+    color: var(--fe-ember);
+}
+
+.fe-card__text {
+    margin-bottom: 10px;
+    font-size: 16px;
+    color: var(--fe-ink-dim);
+    white-space: normal;
+}
+
+.fe-button {
+    align-self: flex-start;
+    margin: 0;
+    padding: 6px 22px;
+    font-size: 17px;
+    letter-spacing: 2px;
+    color: rgb(28, 20, 12);
+    background-color: var(--fe-ember);
+    border-width: 0;
+    border-radius: 3px;
+}
+
+.fe-grid {
+    flex-grow: 1;
+}
+
+.fe-grid .unity-scroll-view__content-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.fe-lantern {
+    width: 220px;
+    height: 64px;
+    margin: 0 14px 14px 0;
+    font-size: 18px;
+    color: var(--fe-ink-dim);
+    background-color: var(--fe-panel);
+    border-width: 0;
+    border-bottom-width: 4px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    border-radius: 4px;
+}
+
+.fe-lantern:hover {
+    color: var(--fe-ink);
+}
+
+.fe-lantern--lit {
+    color: var(--fe-ink);
+    -unity-font-style: bold;
+    background-color: rgba(70, 56, 44, 0.95);
+}
+
+.fe-lit {
+    flex-shrink: 0;
+    margin-top: 8px;
+    font-size: 16px;
+    color: var(--fe-ink);
+    white-space: normal;
+}
+
+.fe-status {
+    flex-shrink: 0;
+    margin-top: 18px;
+    padding-top: 12px;
+    font-size: 14px;
+    color: var(--fe-ink-dim);
+    white-space: normal;
+    border-top-width: 1px;
+    border-top-color: var(--fe-line);
+}

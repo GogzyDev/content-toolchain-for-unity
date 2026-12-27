@@ -1,0 +1,13 @@
+{
+    "name": "ContentToolchain.Samples.Extending.Editor",
+    "rootNamespace": "ContentToolchain.Samples.Extending",
+    "references": [
+        "ContentToolchain",
+        "ContentToolchain.Editor",
+        "ContentToolchain.Samples.Extending"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

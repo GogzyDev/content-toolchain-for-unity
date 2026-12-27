@@ -1,0 +1,8 @@
+{
+    "name": "ContentToolchain.Samples.GettingStarted",
+    "rootNamespace": "ContentToolchain.Samples.GettingStarted",
+    "references": [
+        "ContentToolchain"
+    ],
+    "autoReferenced": false
+}

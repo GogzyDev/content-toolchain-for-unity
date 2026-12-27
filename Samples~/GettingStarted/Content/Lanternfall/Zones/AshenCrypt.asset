@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd9d0b212d5aa2182980c7509e8a6710, type: 3}
+  m_Name: AshenCrypt
+  m_EditorClassIdentifier: ContentToolchain.Samples.GettingStarted::ContentToolchain.Samples.GettingStarted.ZoneDefinition
+  m_DisplayName: The Ashen Crypt
+  m_Description: Old kings sleep under the ash. Their braziers went out long ago; keep yours burning.
+  m_RecommendedLevel: 6
+  m_Scene:
+    m_SceneGUID: 7795ecca30bf3e1ab936f9df1fff0eca

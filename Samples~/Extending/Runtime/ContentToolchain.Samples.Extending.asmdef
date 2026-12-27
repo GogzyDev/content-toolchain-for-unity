@@ -1,0 +1,8 @@
+{
+    "name": "ContentToolchain.Samples.Extending",
+    "rootNamespace": "ContentToolchain.Samples.Extending",
+    "references": [
+        "ContentToolchain"
+    ],
+    "autoReferenced": false
+}

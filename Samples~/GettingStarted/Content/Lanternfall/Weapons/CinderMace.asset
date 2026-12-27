@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45aa2e8e82730b21a8f3a25da7e7dffe, type: 3}
+  m_Name: CinderMace
+  m_EditorClassIdentifier: ContentToolchain.Samples.GettingStarted::ContentToolchain.Samples.GettingStarted.WeaponDefinition
+  m_DisplayName: Cinder Mace
+  m_Description: Each blow leaves a trail of sparks, and a smell of old smoke.
+  m_Rarity: 2
+  m_Icon:
+    m_LoadableObjectId: {fileID: 21300000, loadable: 1, guid: 8ab42d8abee44e543a4fae470f85aef6, type: 3}
+  m_Id: cinder-mace
+  m_DamageType: 1
+  m_Damage: 26
+  m_AttackRate: 0.8

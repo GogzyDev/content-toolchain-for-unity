@@ -1,0 +1,50 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="LanternfallMenu.uss" />
+    <ui:VisualElement name="root" class="lf-root">
+        <ui:VisualElement name="menu" class="lf-menu">
+            <ui:VisualElement class="lf-header">
+                <ui:VisualElement class="lf-logo" />
+                <ui:VisualElement>
+                    <ui:Label text="LANTERNFALL" class="lf-title" />
+                    <ui:Label text="Getting Started with Content Toolchain" class="lf-subtitle" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="lf-tabs">
+                <ui:Button name="tab-zones" text="Zones" class="lf-tab" />
+                <ui:Button name="tab-armory" text="Armory" class="lf-tab" />
+                <ui:Button name="tab-satchel" text="Satchel" class="lf-tab" />
+            </ui:VisualElement>
+            <ui:VisualElement name="page-zones" class="lf-page">
+                <ui:Label text="Zones are roots: each loads with its content directory. Entering one loads its scene by id; it isn't in the player's scene list." class="lf-hint" />
+                <ui:ScrollView name="zones" mode="Horizontal" class="lf-cards" />
+            </ui:VisualElement>
+            <ui:VisualElement name="page-armory" class="lf-page lf-hidden">
+                <ui:Label text="Weapons are indexed: this list, its filters and its order come from the index. Only the weapon you select is loaded." class="lf-hint" />
+                <ui:VisualElement class="lf-armory">
+                    <ui:VisualElement class="lf-armory__list">
+                        <ui:VisualElement name="filters" class="lf-filters" />
+                        <ui:Toggle name="strongest-first" label="Strongest first" class="lf-toggle" />
+                        <ui:ScrollView name="weapons" class="lf-rows" />
+                        <ui:Label name="armory-count" class="lf-card__meta" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="weapon-detail" class="lf-detail">
+                        <ui:Label text="Select a weapon. It's loaded only then, with its icon." class="lf-card__text" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="page-satchel" class="lf-page lf-hidden">
+                <ui:Label text="Items are roots too. Their icons are Loadable references: loaded while this page is open, released when you leave it." class="lf-hint" />
+                <ui:ScrollView name="items" class="lf-grid" />
+            </ui:VisualElement>
+            <ui:VisualElement class="lf-footer">
+                <ui:Label name="status" class="lf-status" />
+                <ui:Button name="toggle-dlc" class="lf-button lf-hidden" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="zone-hud" class="lf-hud lf-hidden">
+            <ui:Label name="zone-title" class="lf-hud__title" />
+            <ui:Button name="leave" text="Leave" class="lf-button" />
+        </ui:VisualElement>
+        <ui:Label name="loading" text="Lighting the lanterns…" class="lf-loading lf-hidden" />
+    </ui:VisualElement>
+</ui:UXML>
