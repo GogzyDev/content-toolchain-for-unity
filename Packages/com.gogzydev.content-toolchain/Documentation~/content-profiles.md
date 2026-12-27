@@ -69,6 +69,10 @@ self-contained. An asset referenced from two directories ships as two copies; be
 report lists such assets, with the root that pulls each one in. Reference shared assets through `Loadable<T>` from
 one directory, or move them into the directory that needs them.
 
+`Loadable` ids are global. A DLC's `Loadable` reference to an asset in the base game's directory loads the base
+game's instance, not a copy, so it works only while the base game's directory is registered, and unregistering that
+directory destroys the asset even while the DLC uses it.
+
 Next to the directory, the build writes `ContentBuildInfo.json`: the build target, Unity version, package version,
 whether type trees were written, and any metadata a build handler added. Registration reads it to refuse directories
 that don't fit the player (see [Startup](startup.md#compatibility)).

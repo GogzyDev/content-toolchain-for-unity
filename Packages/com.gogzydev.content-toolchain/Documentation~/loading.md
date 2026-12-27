@@ -65,8 +65,11 @@ icon.Release();
 `Loadable<T>` counts per reference, not per call. Each `Loadable` value holds one load, shared by its copies: loading
 it twice and releasing it once releases it, and two fields with the same id count twice. The object unloads a frame
 or two after every reference holding it is released, and a C# reference to it then points to a destroyed object.
-Extra `Release` calls are harmless. Release before the directory holding the asset is unregistered; unregistering
-with content still loaded logs a warning. A plain (non-loadable) reference
+Extra `Release` calls are harmless.
+
+Release before the directory holding the asset is unregistered. Unregistering destroys the directory's objects at
+once, without a warning: a `Loadable` loaded from it then still reports `Loaded`, but its target is destroyed. The
+loaders release what they hold by themselves. A plain (non-loadable) reference
 from a root loads with the root.
 
 `IContentLoader`, implemented by `ContentLoader`, is the non-generic entry point: `GetRootAssets<T>()`,
