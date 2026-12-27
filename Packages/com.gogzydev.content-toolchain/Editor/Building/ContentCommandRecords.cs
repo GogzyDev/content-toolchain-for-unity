@@ -186,7 +186,7 @@ namespace ContentToolchain
                 succeeded = result.Succeeded,
                 message = result.Message,
                 buildTarget = result.BuildTarget.ToString(),
-                finishedAt = result.FinishedAt.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture),
+                finishedAt = result.FinishedAt.ToString("o", CultureInfo.InvariantCulture),
                 seconds = Math.Round(result.Duration.TotalSeconds, 2),
                 errors = result.Errors,
                 warnings = result.Warnings,
