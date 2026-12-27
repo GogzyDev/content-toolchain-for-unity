@@ -43,8 +43,8 @@ project, these commands drive the open editor:
 | Command | What it does |
 | --- | --- |
 | `unity command content profiles` | Lists the profiles: name, build name, path, output folder and content types. |
-| `unity command content roots` | Shows what a profile would build and why each asset is in; `--excluded` shows what its exclude rules leave out. |
-| `unity command content check` | Checks profiles; one record per issue. |
+| `unity command content roots --profile <name>` | Shows what a profile would build and why each asset is in; `--excluded` shows what its exclude rules leave out. |
+| `unity command content check` | Checks profiles (`--profiles`, `--warnings-as-errors`); one record per issue. |
 | `unity command content build` | Builds profiles for the active build profile (`--profiles`, `--clean-build-cache`, `--warnings-as-errors`). |
 | `unity command content status` | Shows the last content build. |
 | `unity command content loaded` | In Play mode, the registered directories, what's loaded from them and which loader holds it. |
