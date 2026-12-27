@@ -73,7 +73,7 @@ namespace ContentToolchain
             var titles = new VisualElement().WithClass("ct-report__titles");
             titles.Add(new Label(result.Message).WithClass("ct-report__title"));
             string problems = $"{result.Errors} {(result.Errors == 1 ? "error" : "errors")}, {result.Warnings} {(result.Warnings == 1 ? "warning" : "warnings")}";
-            titles.Add(new Label($"{result.BuildTarget} · {result.FinishedAt:g} · {result.Duration.TotalSeconds:0.0} s · {problems}").WithClass("ct-report__subtitle"));
+            titles.Add(new Label($"{result.BuildTarget} · {result.FinishedAt.ToLocalTime():g} · {result.Duration.TotalSeconds:0.0} s · {problems}").WithClass("ct-report__subtitle"));
             header.Add(titles);
             m_Content.Add(header);
 

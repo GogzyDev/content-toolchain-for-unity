@@ -213,8 +213,8 @@ namespace ContentToolchain
         /// <summary>One line on the outcome.</summary>
         public string Message => m_Message;
 
-        /// <summary>When the build ended, in local time.</summary>
-        public DateTime FinishedAt => DateTime.TryParse(m_FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime at) ? at.ToLocalTime() : default;
+        /// <summary>When the build ended, in UTC, like <see cref="ContentBuildInfo.BuiltAt"/>.</summary>
+        public DateTime FinishedAt => DateTime.TryParse(m_FinishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime at) ? at : default;
 
         /// <summary>How long the whole build took.</summary>
         public TimeSpan Duration => TimeSpan.FromSeconds(m_Seconds);
