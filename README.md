@@ -78,6 +78,12 @@ package has loaded content on it; the others are untested, not excluded.
 
 If you use it on an untested platform, an issue saying whether it worked is very welcome.
 
+## Versioning
+
+Content Toolchain follows [semantic versioning](https://semver.org) from 1.0. Within 1.x, updates don't break the
+public API, content profiles, build profile links, the settings, or content directories already built: a player made
+with a later 1.x registers directories built with an earlier one, as long as they fit the player otherwise.
+
 ## License
 
 MIT. See [LICENSE](LICENSE.md).

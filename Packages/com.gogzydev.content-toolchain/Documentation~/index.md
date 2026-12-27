@@ -33,6 +33,13 @@ loadable.
   integration, startup and loaders around them. Remote delivery is not part of it: a game that downloads a directory
   itself registers it from a local folder.
 
+## Versioning
+
+Content Toolchain follows [semantic versioning](https://semver.org) from 1.0. Within 1.x, updates don't break the
+public API (everything in the [API reference](xref:ContentToolchain)), content profiles, build profile links, the
+settings, or content directories already built: a player made with a later 1.x registers directories built with an
+earlier one, as long as they fit the player otherwise (see [Compatibility](startup.md#compatibility)).
+
 ## Pages
 
 - [Getting started](getting-started.md): install the package and ship your first content directory.
