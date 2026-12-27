@@ -31,8 +31,15 @@ Packages/com.gogzydev.content-toolchain/   the package
   Samples/                                 becomes Samples~ in releases; keep the name Samples here
 Assets/                                    fixtures and test content used by tests and test players
 Builds/                                    player and content builds (not committed)
+Tooling/                                   the documentation site's home page and the release script
 .github/                                   this guide, images and workflows
 ```
+
+The documentation site is built with [Easy DocFX](https://github.com/GogzyDev/easy-docfx-for-unity), part of the
+development project only. Its **Package** profile (`ProjectSettings/EasyDocFXSettings.asset`) builds the manual in
+`Documentation~` and the API of both assemblies, with `Tooling/site/index.md` as the home page: **Tools >
+Documentation > Generate and Open**. Images for the manual go in `Documentation~/images`; the README's go
+in `.github/images`.
 
 ## Design rules
 

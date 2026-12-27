@@ -8,6 +8,13 @@
         "com.unity.modules.unitywebrequest": "1.0.0"
       }
     },
+    "com.gogzydev.easy-docfx": {
+      "version": "https://github.com/GogzyDev/easy-docfx-for-unity.git#upm",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "aba29f1d6674986095eb814e6f19224625cc725b"
+    },
     "com.unity.burst": {
       "version": "2.0.0",
       "depth": 2,
