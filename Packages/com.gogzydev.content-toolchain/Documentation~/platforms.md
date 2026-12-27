@@ -47,6 +47,6 @@ IndexedDB), and registered from there. Later visits reuse the copy unless the bu
 
 ## iOS and consoles
 
-Untested. iOS players read StreamingAssets from the app bundle like desktop players, and the bundle is read-only, so
-use `{PersistentData}` for content installed later. Console players should work like desktop ones, within each
-platform's file system rules.
+Untested. iOS players should read shipped directories from the app bundle as desktop players do; the bundle is
+read-only, so use `{PersistentData}` for content installed later. Console players should work like desktop ones,
+within each platform's file system rules.

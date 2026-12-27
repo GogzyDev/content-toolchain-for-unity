@@ -8,7 +8,7 @@ Content Toolchain needs Unity 6.6 (6000.6) or newer. Install it one of these way
   under **Project Settings > Package Manager** with the scope `com.gogzydev` and install **Content Toolchain** from
   **My Registries**.
 - **Git URL:** in **Window > Package Manager**, choose **+ > Install package from git URL** and enter
-  `https://github.com/GogzyDev/content-toolchain-for-unity.git#upm`. Add a version to pin it, for example `#0.1.0`.
+  `https://github.com/GogzyDev/content-toolchain-for-unity.git#upm`. Add a version to pin it, for example `#1.0.0`.
 
 The **Getting Started** sample (**Package Manager > Content Toolchain > Samples**) is a small game over a base content
 directory and a DLC. Its README walks through everything on this page with ready-made content.

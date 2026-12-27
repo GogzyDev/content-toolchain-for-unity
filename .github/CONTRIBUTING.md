@@ -52,6 +52,8 @@ in `.github/images`.
 - The package is written with every platform in mind, but a platform is listed as tested only after a player built
   with the package has loaded content on it; the others are listed as untested. Code that can't be tested on a
   platform yet says so in a comment.
+- Play mode works with domain reload off (the project enters Play mode that way): static state that a session changes
+  is reset when it ends or begins, in the package and in the samples.
 - The Unity CLI commands and `com.unity.pipeline` are optional: code that uses them lives in its own assembly, which
   compiles only when the package is installed (a `versionDefines` symbol in its `defineConstraints`).
 - Every behaviour beyond the basics is an optional setting with a sensible default.

@@ -32,6 +32,8 @@ section), or ship Harvest and put Frostfall in a scan folder. Either way, Frostf
 - **Subscribe to `Registering` in `[OnCodeLoaded]`.** A player registers its shipped directories and scan folders
   before any scene loads, and before every `RuntimeInitializeOnLoadMethod` stage. `FestivalOwnership` subscribes in
   `[OnCodeLoaded]` and unsubscribes in `[OnCodeUnloading]`; the editor scripts do the same for build events.
+- **Reset static state when Play mode ends.** With domain reload off, Play mode keeps static fields between sessions.
+  `FestivalOwnership` forgets purchases in `[OnExitingPlayMode]`, so each session starts like a fresh player.
 - **Metadata is for decisions before loading.** The build info is read before a directory is registered, so a game can
   check ownership, a game version or a mod's settings without loading anything. Keep the values short strings.
 - **Rules, checks and handlers run in every profile.** Content Toolchain finds every rule and check class in the

@@ -96,7 +96,9 @@ private static void OnRegistering(DirectoryRegisteringEventArgs args)
 ```
 
 In Automatic mode a player registers its directories before any scene loads and before every
-`RuntimeInitializeOnLoadMethod` stage, so subscribe in an `[OnCodeLoaded]` method, as above. The metadata is written
+`RuntimeInitializeOnLoadMethod` stage, so subscribe in an `[OnCodeLoaded]` method, as above. In the editor, Play mode
+may keep static state between sessions (Enter Play Mode Options with domain reload off), so reset what a handler
+remembers in an `[OnExitingPlayMode]` method. The metadata is written
 at build time by a `ContentBuildEvents.ProfileBuilding` handler (see [Extending](extending.md)). The Extending sample
 shows the whole flow.
 
