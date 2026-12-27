@@ -19,7 +19,9 @@ namespace ContentToolchain.Samples.Extending
         public const string METADATA_KEY = "festival";
 
         // A real game would ask its store. Harvest is owned from the start; Frostfall must be bought.
-        private static readonly HashSet<string> s_Owned = new HashSet<string> { "harvest" };
+        private const string k_OwnedFromStart = "harvest";
+
+        private static readonly HashSet<string> s_Owned = new HashSet<string> { k_OwnedFromStart };
         private static readonly Dictionary<string, string> s_Skipped = new Dictionary<string, string>();
 
         /// <summary>Festivals whose directory was skipped because they aren't owned, by id, with the directory's path.</summary>
@@ -61,6 +63,16 @@ namespace ContentToolchain.Samples.Extending
         private static void OnCodeUnloading()
         {
             ContentDirectories.Registering -= OnRegistering;
+        }
+
+        // Play mode keeps static state between sessions when domain reload is off, so a purchase made in one session is
+        // forgotten when it ends, as a fresh player would forget it.
+        [OnExitingPlayMode]
+        private static void OnExitingPlayMode()
+        {
+            s_Owned.Clear();
+            s_Owned.Add(k_OwnedFromStart);
+            s_Skipped.Clear();
         }
 
         private static void OnRegistering(DirectoryRegisteringEventArgs args)
