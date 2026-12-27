@@ -14,8 +14,6 @@
   <img alt="A content profile" src=".github/images/content_profile_ss.png" width="720">
 </p>
 
-> **Not released yet.** The first release, 0.1.0, is on its way; the install instructions below work from then on.
-
 ## Features
 
 - **Content build profiles:** each profile builds one content directory from the ScriptableObjects it selects: every
