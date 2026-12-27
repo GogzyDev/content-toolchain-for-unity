@@ -42,7 +42,8 @@ folder path with these tokens:
 
 Absolute paths work too. Missing folders are skipped without a message, so a game can list a `DLC` folder that only
 some players have. On Android and iOS the game folder is inside the app package and read-only, so use
-`{PersistentData}` there; on the Web there's nothing to scan.
+`{PersistentData}` there; on the Web there's nothing to scan. Player builds warn about such folders, and so does the
+Content section of the active build profile.
 
 ## Registering at runtime
 
