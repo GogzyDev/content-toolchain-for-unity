@@ -11,7 +11,11 @@ content and scenes from them at runtime, with the same API in the editor and in 
   separately, as DLC or a patch. Also from batchmode and CI.
 - **One loader, editor and player:** find content roots by type and load objects and scenes by ID, straight from the
   project in Play mode and from content directories in a player.
-- **Handles:** every load returns a handle; disposing it releases the object, and leaked handles are reported.
+- **Indexes:** large collections are found and filtered by key without loading them, and loaded one by one.
+- **Safe at runtime:** a player refuses content built for another platform or Unity version, with a message instead
+  of a crash.
+
+Start with the **Getting Started** sample, and read the [manual](https://gogzydev.github.io/content-toolchain-for-unity/).
 
 ## Requirements
 
