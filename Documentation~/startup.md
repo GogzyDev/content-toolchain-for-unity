@@ -42,7 +42,8 @@ folder path with these tokens:
 
 Absolute paths work too. Missing folders are skipped without a message, so a game can list a `DLC` folder that only
 some players have. On Android and iOS the game folder is inside the app package and read-only, so use
-`{PersistentData}` there; on the Web there's nothing to scan.
+`{PersistentData}` there; on the Web there's nothing to scan. Player builds warn about such folders, and so does the
+Content section of the active build profile.
 
 ## Registering at runtime
 
@@ -66,8 +67,8 @@ ContentDirectories.Unregister(dlc);
 - `Register` takes the folder a content build wrote: the one holding `ContentBuildInfo.json`. It throws
   `ContentDirectoryException` with the reason when the folder isn't a content build, doesn't fit the player, or its
   build name is already registered, and returns null when a `Registering` handler skipped it.
-- `Unregister` makes the loaders release what they loaded from the directory. Release your own `Loadable` references
-  to its content first.
+- `Unregister` makes the loaders release what they loaded from the directory, and destroys its objects at once.
+  Release your own `Loadable` references to its content first, and stop using objects from it.
 - `Registered` lists the registered directories, `Find(buildName)` finds one, and `Added` and `Removed` are raised as
   they come and go. The loaders follow these events by themselves.
 - Register from the first scene on, on the main thread, not from code-loading callbacks: startup must have run first.
@@ -95,7 +96,9 @@ private static void OnRegistering(DirectoryRegisteringEventArgs args)
 ```
 
 In Automatic mode a player registers its directories before any scene loads and before every
-`RuntimeInitializeOnLoadMethod` stage, so subscribe in an `[OnCodeLoaded]` method, as above. The metadata is written
+`RuntimeInitializeOnLoadMethod` stage, so subscribe in an `[OnCodeLoaded]` method, as above. In the editor, Play mode
+may keep static state between sessions (Enter Play Mode Options with domain reload off), so reset what a handler
+remembers in an `[OnExitingPlayMode]` method. The metadata is written
 at build time by a `ContentBuildEvents.ProfileBuilding` handler (see [Extending](extending.md)). The Extending sample
 shows the whole flow.
 

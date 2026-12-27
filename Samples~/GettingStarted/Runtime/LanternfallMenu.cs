@@ -406,7 +406,7 @@ namespace ContentToolchain.Samples.GettingStarted
                 return;
             }
 
-            // Release what came from it first; unregistering a directory while its content is loaded warns.
+            // Release what came from it first: unregistering a directory destroys its objects at once.
             ReleaseSelection();
             ReleaseItemIcons();
             ContentDirectories.Unregister(dlc);

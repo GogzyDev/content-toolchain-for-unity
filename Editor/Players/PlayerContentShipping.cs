@@ -34,6 +34,12 @@ namespace ContentToolchain
             // Unity has already activated the build profile being built (checked in 6000.6, also for scripted builds).
             BuildProfile profile = BuildProfile.GetActiveBuildProfile();
             bool prepared = ContentPlayerBuild.TakePrepared(profile);
+            string scanProblem = ScanFolderCheck.Problem(context.BuildPlayerOptions.target, ContentPlayerLink.ScanFoldersFor(profile));
+            if (scanProblem != null)
+            {
+                Debug.LogWarning("Content Toolchain: " + scanProblem);
+            }
+
             ContentPlayerLink link = ContentPlayerLink.Of(profile);
             if (link == null || link.Profiles.Count == 0)
             {

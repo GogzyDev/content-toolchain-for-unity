@@ -108,7 +108,8 @@ before anything loads from the directory (see [Skipping a directory](startup.md#
   policies, logging or checks. Call the base methods, which do the loading and caching; the key overloads go through
   them. The sample's `LimitedLanternLoader` keeps only the last three assets loaded.
 - **`ContentLoader`:** the default `IContentLoader`, with virtual methods.
-- **`IContentLoader`:** implement it to give game code a loader of your own, for example in tests.
+- **`IContentLoader`:** implement it to give game code a loader of your own, for example in tests. It replaces only
+  what code calls on it: `ContentLoader<T>` and `IndexedContentLoader<T>` read the registered directories directly.
 
 Loaders aren't tied to a dependency injection framework: create them with `new`, or register them in yours.
 

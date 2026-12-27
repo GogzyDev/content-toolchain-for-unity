@@ -32,7 +32,7 @@ namespace ContentToolchain
             }
 
             // <Game>_Data on Windows and Linux. On Android and iOS the game folder is inside the APK or a read-only bundle;
-            // a check warns about scan folders using it there.
+            // player builds warn about scan folders using it there (ScanFolderCheck).
             return Path.GetDirectoryName(data);
         }
     }

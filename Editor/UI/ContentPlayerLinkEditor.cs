@@ -45,7 +45,23 @@ namespace ContentToolchain
                 link.SetCompatibility(on ? link.Compatibility : null);
             }));
 
-            var scanFolders = new ScanFolderList(link.OverrideScanFolders ? link.ScanFolders : project.ScanFolders, folders => link.SetScanFolders(folders), header: false);
+            // The platform of a build profile is known only while it's active, so only then can the folders be checked here;
+            // player builds always check them.
+            var scanProblem = new HelpBox(string.Empty, HelpBoxMessageType.Warning).WithClass("ct-issue");
+            void CheckScanFolders()
+            {
+                string problem = BuildProfile.GetActiveBuildProfile() == buildProfile
+                    ? ScanFolderCheck.Problem(EditorUserBuildSettings.activeBuildTarget, ContentPlayerLink.ScanFoldersFor(buildProfile))
+                    : null;
+                scanProblem.text = problem != null ? char.ToUpperInvariant(problem[0]) + problem.Substring(1) : string.Empty;
+                scanProblem.style.display = problem != null ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            var scanFolders = new ScanFolderList(link.OverrideScanFolders ? link.ScanFolders : project.ScanFolders, folders =>
+            {
+                link.SetScanFolders(folders);
+                CheckScanFolders();
+            }, header: false);
             var scanField = new LabeledElement("Scan Folders", scanFolders) { tooltip = scanFolders.tooltip + " Off: the project's folders (Project Settings > Content Toolchain)." };
             root.Add(new OverrideRow(scanField, link.OverrideScanFolders, on =>
             {
@@ -53,7 +69,10 @@ namespace ContentToolchain
                 IReadOnlyList<string> own = link.ScanFolders.Count > 0 ? link.ScanFolders : project.ScanFolders;
                 scanFolders.SetFolders(on ? own : project.ScanFolders);
                 link.SetScanFolders(on ? own : null);
+                CheckScanFolders();
             }));
+            root.Add(scanProblem);
+            CheckScanFolders();
 
             var buttons = new VisualElement().WithClass("ct-player-link__buttons");
             buttons.Add(new Button(() => ContentBuildActions.BuildContentFor(buildProfile)) { text = "Build Content", tooltip = "Builds the content this profile links with a Build mode, without a player. Switches to this profile first when it isn't active." });
